@@ -1,9 +1,12 @@
+import { useRouter } from 'expo-router';
+
 import { Icon } from '@/components/icon';
 import { DocumentRow, UploadRow } from '@/components/rows';
 import { Screen } from '@/components/screen';
 import { Card, Gap, Lines, Tile, Txt } from '@/components/ui';
 import { airports } from '@/data/sample';
-import type { Doc, DocId } from '@/state/driver';
+import { photosRoute } from '@/lib/navigation';
+import { photoCount, type Doc, type DocId } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
 
@@ -13,10 +16,10 @@ const valid = {
   insurance: 'Valid to 30 Sep 2027',
   permit: 'Valid to 30 Jun 2027',
   vehicleLicence: 'Valid to 4 May 2027',
-  vehiclePhotos: '3 photos',
 };
 
 export default function Documents() {
+  const router = useRouter();
   const { state, dispatch } = useDriver();
   const roadworthiness = state.docs.roadworthiness;
 
@@ -30,14 +33,14 @@ export default function Documents() {
   return (
     <Screen tab>
       <Txt variant="title">Documents</Txt>
-      <Card style={{ padding: 16, borderWidth: 0, backgroundColor: colors.ink }}>
-        <Tile color={colors.brand}>
-          <Icon name="shield" />
+      <Card style={{ backgroundColor: colors.ink }}>
+        <Tile color={colors.brandSoft}>
+          <Icon name="shield" color={colors.brandDeep} />
         </Tile>
         <Lines
           big
           title="You’re verified"
-          titleColor={colors.brand}
+          titleColor={colors.white}
           note="Keep these up to date to stay listed"
           noteColor={colors.white}
         />
@@ -74,7 +77,13 @@ export default function Documents() {
           );
         })}
       {row('Vehicle licence', valid.vehicleLicence, state.docs.vehicleLicence, 'vehicleLicence')}
-      {row('Photos of the vehicle', valid.vehiclePhotos, state.docs.vehiclePhotos, 'vehiclePhotos')}
+      <DocumentRow
+        title="Photos of the vehicle"
+        note={`${photoCount(state.photos)} photos`}
+        tone="good"
+        end="check"
+        onPress={() => router.push(photosRoute)}
+      />
     </Screen>
   );
 }

@@ -41,7 +41,7 @@ export function NumberPad({ value, onChange, max }: { value: string; onChange: (
                 style={({ pressed }) => [
                   s.key,
                   key !== 'delete' && { backgroundColor: colors.white },
-                  pressed && { backgroundColor: colors.ground },
+                  pressed && { backgroundColor: colors.line },
                 ]}>
                 {key === 'delete' ? (
                   <Icon name="delete" />
@@ -62,7 +62,7 @@ export function NumberPad({ value, onChange, max }: { value: string; onChange: (
 }
 
 const s = StyleSheet.create({
-  pad: { backgroundColor: colors.line, padding: 8, gap: 8 },
+  pad: { backgroundColor: colors.fill, padding: 8, gap: 8 },
   row: { flexDirection: 'row', gap: 8 },
-  key: { flex: 1, height: 48, borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center' },
+  key: { flex: 1, height: 48, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
 });

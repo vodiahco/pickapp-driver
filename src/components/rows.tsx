@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
-import { Icon, type IconName } from '@/components/icon';
-import { Card, Chevron, CodeTile, Lines, SmallButton, Tile, Txt } from '@/components/ui';
+import { Icon } from '@/components/icon';
+import { Card, CodeTile, Lines, ListRow, SmallButton, Tile, Txt } from '@/components/ui';
 import type { Doc, Pickup } from '@/state/driver';
 import { colors } from '@/theme';
 
@@ -15,6 +15,7 @@ export function DocumentRow({
   end,
   action,
   onAction,
+  onPress,
   rejected,
 }: {
   title: string;
@@ -24,11 +25,12 @@ export function DocumentRow({
   end?: 'check' | 'clock' | string;
   action?: string;
   onAction?: () => void;
+  onPress?: () => void;
   rejected?: boolean;
 }) {
-  return (
-    <Card style={rejected && { borderColor: colors.bad }}>
-      <Tile color={rejected ? colors.badSoft : colors.ground}>
+  const content = (
+    <>
+      <Tile color={rejected ? colors.white : colors.fill}>
         <Icon name="file" />
       </Tile>
       <Lines title={title} note={note} noteColor={tones[tone]} />
@@ -39,7 +41,13 @@ export function DocumentRow({
       ) : (
         end && <Txt variant="small">{end}</Txt>
       )}
-    </Card>
+    </>
+  );
+  if (rejected) return <Card style={{ backgroundColor: colors.badSoft, padding: 14 }}>{content}</Card>;
+  return (
+    <ListRow onPress={onPress} label={`${title}, ${note}`}>
+      {content}
+    </ListRow>
   );
 }
 
@@ -56,36 +64,10 @@ export function UploadRow({ title, hint, doc, onUpload }: { title: string; hint:
   return <DocumentRow title={title} note={hint} action="Upload" onAction={onUpload} />;
 }
 
-export function IconRow({
-  icon,
-  tile,
-  iconColor,
-  title,
-  note,
-  onPress,
-}: {
-  icon: IconName;
-  tile?: string;
-  iconColor?: string;
-  title: string;
-  note: string;
-  onPress: () => void;
-}) {
-  return (
-    <Card onPress={onPress} label={`${title}, ${note}`} style={{ padding: 16 }}>
-      <Tile color={tile}>
-        <Icon name={icon} color={iconColor} />
-      </Tile>
-      <Lines title={title} note={note} />
-      <Chevron />
-    </Card>
-  );
-}
-
 export function PickupRow({ pickup, onPress }: { pickup: Pickup; onPress: () => void }) {
   const status = pickup.confirmed ? 'Confirmed' : 'To confirm';
   return (
-    <Card onPress={onPress} label={`${pickup.time}, ${pickup.passenger}, ${pickup.trip}, ${status}`} style={{ padding: 16 }}>
+    <Card onPress={onPress} label={`${pickup.time}, ${pickup.passenger}, ${pickup.trip}, ${status}`}>
       <CodeTile text={pickup.time} />
       <Lines title={pickup.passenger} note={pickup.trip} />
       <Txt variant="small" color={pickup.confirmed ? colors.good : colors.bad}>

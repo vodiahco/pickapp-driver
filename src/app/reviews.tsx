@@ -14,7 +14,7 @@ export default function Reviews() {
         {sampleStats.rating} from {sampleStats.reviews} reviews
       </Txt>
       {sampleReviews.map(({ id, name, when, stars, text }) => (
-        <Card key={id} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8, padding: 16 }}>
+        <Card key={id} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Txt variant="label">{name}</Txt>
             <Txt variant="small" color={colors.muted}>

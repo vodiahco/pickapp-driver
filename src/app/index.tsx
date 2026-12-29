@@ -1,50 +1,40 @@
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '@/components/icon';
-import { Button, Gap, Tile, Txt } from '@/components/ui';
-import { colors, radius, type } from '@/theme';
+import { Button, Gap, Txt } from '@/components/ui';
+import { colors, fonts, radius } from '@/theme';
 
 export default function Welcome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.white }} contentContainerStyle={{ flexGrow: 1 }} bounces={false}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <View style={s.top}>
-        <View style={s.posts}>
-          <View style={s.post} />
-          <View style={s.post} />
+        <Image
+          source={require('@/assets/images/hero.webp')}
+          style={s.hero}
+          resizeMode="cover"
+          accessibilityLabel="A driver leaning on a silver car, holding a phone"
+        />
+        <View style={[s.logo, { top: insets.top + 12 }]} accessible accessibilityLabel="PickApp Driver">
+          <Txt style={s.logoText}>PickApp</Txt>
+          <Txt style={s.logoText} color={colors.muted}>
+            Driver
+          </Txt>
         </View>
-        <View style={s.sign}>
-          <View style={s.row}>
-            <Tile color={colors.ink}>
-              <Icon name="car" color={colors.brand} />
-            </Tile>
-            <Txt style={[type.title, { flex: 1 }]}>Drivers</Txt>
-          </View>
-          <View style={s.row}>
-            <Tile color={colors.ink}>
-              <Icon name="phone" color={colors.brand} />
-            </Tile>
-            <Txt style={[type.title, { flex: 1 }]}>Calls to you</Txt>
-            <Icon name="down" size={30} />
-          </View>
-        </View>
-        <View style={{ flex: 1 }} />
       </View>
-      <View style={[s.panel, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <Txt variant="display">Get pickup calls on WhatsApp</Txt>
-        <Txt color={colors.muted}>
-          Passengers find you at the airport or nearby and call you. You agree the fare and keep all of it.
-        </Txt>
+      <View style={[s.panel, { paddingBottom: Math.max(insets.bottom, 16) + 2 }]}>
+        <Txt variant="display">Drive with PickApp</Txt>
+        <Txt color={colors.muted}>Passengers call you on WhatsApp. You agree the fare and keep all of it.</Txt>
         <Gap />
-        <Button title="Start driving" onPress={() => router.push('/phone')} />
+        <Button title="Sign up with WhatsApp" whatsapp onPress={() => router.push('/phone')} style={s.button} />
         <Button
           title="I already have an account"
-          variant="text"
+          variant="secondary"
+          style={s.button}
           onPress={() => router.push({ pathname: '/phone', params: { account: 'existing' } })}
         />
       </View>
@@ -53,10 +43,18 @@ export default function Welcome() {
 }
 
 const s = StyleSheet.create({
-  top: { flex: 1, minHeight: 330, backgroundColor: colors.ink, alignItems: 'center' },
-  posts: { flex: 1.4, width: 170, flexDirection: 'row', justifyContent: 'space-between' },
-  post: { width: 8, backgroundColor: colors.brand },
-  sign: { width: 294, padding: 8, borderRadius: radius.control, backgroundColor: colors.brand },
-  row: { height: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12 },
-  panel: { backgroundColor: colors.white, paddingTop: 28, paddingHorizontal: 16, gap: 12 },
+  top: { flex: 1, minHeight: 320 },
+  hero: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  logo: { position: 'absolute', left: 24, flexDirection: 'row', gap: 8 },
+  logoText: { fontFamily: fonts.bold, fontSize: 26, lineHeight: 32, letterSpacing: -0.52 },
+  panel: {
+    marginTop: -radius.sheet,
+    paddingTop: 28,
+    paddingHorizontal: 24,
+    gap: 12,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    backgroundColor: colors.white,
+  },
+  button: { minHeight: 52 },
 });

@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { Fragment } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Avatar } from '@/components/art';
+import { Avatar, VerifiedBadge } from '@/components/art';
 import { Icon, type IconName } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Button, Card, Chevron, Divider, Lines, Tile, Txt } from '@/components/ui';
@@ -34,12 +34,12 @@ export default function Account() {
   return (
     <Screen tab>
       <Txt variant="title">Account</Txt>
-      <Card style={{ padding: 16 }} onPress={() => router.push('/verify/details')} label={`${state.details.fullName}. Edit your details`}>
+      <Card onPress={() => router.push('/verify/details')} label={`${state.details.fullName}. Edit your details`}>
         <Avatar size={56} uri={state.photoUri} />
         <View style={{ flex: 1, gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Txt style={[type.heading, { flexShrink: 1 }]}>{state.details.fullName}</Txt>
-            <Icon name="shield" size={20} color={colors.good} />
+            <VerifiedBadge />
           </View>
           <Txt variant="small" color={colors.muted}>
             {sampleStats.rating} rating, {sampleStats.totalPickups} pickups
@@ -47,7 +47,7 @@ export default function Account() {
         </View>
         <Icon name="pencil" size={20} color={colors.muted} />
       </Card>
-      <Card style={{ flexDirection: 'column', alignItems: 'stretch', gap: 0, paddingVertical: 4, paddingHorizontal: 16 }}>
+      <View>
         {rows.map(({ icon, title, note, onPress }, index) => (
           <Fragment key={title}>
             {index > 0 && <Divider />}
@@ -64,7 +64,7 @@ export default function Account() {
             </Pressable>
           </Fragment>
         ))}
-      </Card>
+      </View>
       <Button title="Log out" variant="text" onPress={logOut} />
     </Screen>
   );

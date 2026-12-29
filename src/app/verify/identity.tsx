@@ -44,7 +44,7 @@ export default function Identity() {
 
 function LicenceSide({ title, added, onChange }: { title: string; added: boolean; onChange: (added: boolean) => void }) {
   return (
-    <Card style={{ flexDirection: 'column', alignItems: 'stretch', padding: 16 }}>
+    <Card style={{ flexDirection: 'column', alignItems: 'stretch' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         {added ? (
           <View style={[s.photo, { backgroundColor: colors.goodSoft }]}>
@@ -92,6 +92,6 @@ function LicenceSide({ title, added, onChange }: { title: string; added: boolean
 }
 
 const s = StyleSheet.create({
-  photo: { width: 112, height: 72, padding: 8, borderRadius: radius.tile, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  empty: { justifyContent: 'center', backgroundColor: colors.ground, borderWidth: 1, borderColor: colors.line },
+  photo: { width: 112, height: 72, padding: 8, borderRadius: radius.control, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  empty: { justifyContent: 'center', backgroundColor: colors.white },
 });

@@ -85,9 +85,7 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
     borderRadius: radius.control,
-    backgroundColor: colors.white,
+    backgroundColor: colors.fill,
   },
 });

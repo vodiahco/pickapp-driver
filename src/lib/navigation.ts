@@ -20,6 +20,9 @@ export function useStartAt() {
   };
 }
 
+/** Vehicle details lead to the photos, which finish the vehicle step. */
+export const photosRoute = '/verify/photos' as const satisfies Href;
+
 /** Where "Save and continue" goes: the next unfinished step, or back to where the driver came from. */
 export function useContinue(step: StepId) {
   const router = useRouter();

@@ -38,11 +38,13 @@ type ButtonProps = {
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'text';
   whatsapp?: boolean;
+  /** White text, for a text button on a dark screen. */
+  light?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ title, onPress, variant = 'primary', whatsapp, disabled, style }: ButtonProps) {
+export function Button({ title, onPress, variant = 'primary', whatsapp, light, disabled, style }: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -52,12 +54,12 @@ export function Button({ title, onPress, variant = 'primary', whatsapp, disabled
       style={({ pressed }) => [
         s.button,
         variant === 'primary' && { backgroundColor: colors.ink },
-        variant === 'secondary' && [s.outline, { backgroundColor: colors.white }],
+        variant === 'secondary' && { backgroundColor: colors.fill },
         disabled ? { opacity: 0.4 } : pressed && { opacity: 0.8 },
         style,
       ]}>
       {whatsapp && <WhatsAppIcon />}
-      <Txt variant="label" color={variant === 'primary' ? colors.white : colors.ink}>
+      <Txt variant="label" color={light || variant === 'primary' ? colors.white : colors.ink}>
         {title}
       </Txt>
     </Pressable>
@@ -97,7 +99,21 @@ export function Card({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [s.card, style, pressed && { backgroundColor: colors.ground }]}>
+      style={({ pressed }) => [s.card, style, pressed && { backgroundColor: colors.line }]}>
+      {children}
+    </Pressable>
+  );
+}
+
+/** A row in a plain list, with a line under it. */
+export function ListRow({ children, onPress, label }: { children: ReactNode; onPress?: () => void; label?: string }) {
+  if (!onPress) return <View style={s.listRow}>{children}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [s.listRow, pressed && { opacity: 0.6 }]}>
       {children}
     </Pressable>
   );
@@ -105,20 +121,22 @@ export function Card({
 
 export function Tile({
   children,
-  color = colors.ground,
+  color = colors.fill,
   width = 44,
   height = width,
+  round,
 }: {
   children: ReactNode;
   color?: string;
   width?: number;
   height?: number;
+  round?: boolean;
 }) {
-  return <View style={[s.tile, { backgroundColor: color, width, height }]}>{children}</View>;
+  return <View style={[s.tile, { backgroundColor: color, width, height }, round && { borderRadius: width / 2 }]}>{children}</View>;
 }
 
 /** A code or time in a coloured tile, such as LOS or 18:20. */
-export const CodeTile = ({ text, color = colors.brand }: { text: string; color?: string }) => (
+export const CodeTile = ({ text, color = colors.white }: { text: string; color?: string }) => (
   <Tile width={64} height={52} color={color}>
     <Txt variant="code">{text}</Txt>
   </Tile>
@@ -226,7 +244,7 @@ export function Options({
               aria-checked={checked}
               hitSlop={4}
               onPress={() => onChange(option)}
-              style={[s.option, checked && { backgroundColor: colors.ink, borderColor: colors.ink }]}>
+              style={[s.option, checked && { backgroundColor: colors.ink }]}>
               <Txt variant="small" color={checked ? colors.white : colors.ink}>
                 {option}
               </Txt>
@@ -247,7 +265,7 @@ export function Toggle({ value, onChange, label }: { value: boolean; onChange: (
       aria-checked={value}
       hitSlop={8}
       onPress={() => onChange(!value)}
-      style={[s.toggle, { backgroundColor: value ? colors.good : colors.muted, alignItems: value ? 'flex-end' : 'flex-start' }]}>
+      style={[s.toggle, { backgroundColor: value ? colors.brand : colors.muted, alignItems: value ? 'flex-end' : 'flex-start' }]}>
       <View style={s.knob} />
     </Pressable>
   );
@@ -263,26 +281,32 @@ const s = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 16,
   },
-  outline: { borderWidth: 1, borderColor: colors.line },
   small: {
     minHeight: 40,
     paddingHorizontal: 14,
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
     backgroundColor: colors.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
   card: {
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.line,
+    backgroundColor: colors.fill,
     borderRadius: radius.card,
-    padding: 14,
+    padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
-  tile: { borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center' },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingTop: 4,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  tile: { borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
   lines: { flex: 1, gap: 4 },
   notice: {
     flexDirection: 'row',
@@ -296,25 +320,23 @@ const s = StyleSheet.create({
     ...type.body,
     lineHeight: undefined,
     minHeight: 54,
-    // One pixel of the focused border comes out of the padding, so the text doesn't move.
-    paddingHorizontal: 16,
+    // The border is always there, so the text doesn't move when it shows.
+    paddingHorizontal: 14,
     paddingVertical: 0,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: 2,
+    borderColor: colors.fill,
     borderRadius: radius.control,
-    backgroundColor: colors.white,
+    backgroundColor: colors.fill,
     color: colors.ink,
     outlineWidth: 0,
   },
-  inputFocused: { borderWidth: 2, borderColor: colors.ink, paddingHorizontal: 15 },
+  inputFocused: { borderColor: colors.ink, backgroundColor: colors.white },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: {
     minHeight: 40,
     paddingHorizontal: 14,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.control,
-    backgroundColor: colors.white,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
     alignItems: 'center',
     justifyContent: 'center',
   },

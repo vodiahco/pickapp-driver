@@ -8,7 +8,9 @@ import {
   isPlate,
   isUploading,
   listedAirports,
+  missingViews,
   nextStep,
+  photoCount,
   reducer,
   workSummary,
   type Action,
@@ -26,9 +28,12 @@ const finished = run(
   { type: 'setNin', nin: '12345678901' },
   { type: 'takeSelfie' },
   { type: 'saveVehicle', vehicle: newDriver.vehicle },
+  { type: 'addPhoto', target: 'left', uri: null },
+  { type: 'addPhoto', target: 'right', uri: null },
+  { type: 'addPhoto', target: 'interior', uri: null },
+  { type: 'savePhotos' },
   { type: 'uploadDoc', id: 'roadworthiness' },
   { type: 'uploadDoc', id: 'ownership' },
-  { type: 'uploadDoc', id: 'vehiclePhotos' },
   ...times(5, { type: 'uploadTick' }),
   { type: 'saveDocuments' },
   { type: 'saveWork', airports: ['LOS'], nearby: true },
@@ -47,6 +52,23 @@ test('nothing can be sent until every step is done', () => {
 
 test('documents are not done while one is still uploading', () => {
   expect(run(newDriver, { type: 'saveDocuments' }).steps.documents).toBe(false);
+});
+
+test('the vehicle step needs all five photos, and extras do not count towards them', () => {
+  expect(missingViews(newDriver.photos)).toEqual(['left', 'right', 'interior']);
+  const extrasOnly = run(newDriver, ...times(3, { type: 'addPhoto', target: 'extra', uri: 'file:///boot.jpg' }), { type: 'savePhotos' });
+  expect(photoCount(extrasOnly.photos)).toBe(5);
+  expect(extrasOnly.steps.vehicle).toBe(false);
+  expect(finished.steps.vehicle).toBe(true);
+});
+
+test('retaking a photo replaces it instead of adding another', () => {
+  const extra = run(finished, { type: 'addPhoto', target: 'extra', uri: null });
+  const id = extra.photos.extras[0].id;
+  const again = run(extra, { type: 'addPhoto', target: id, uri: 'file:///new.jpg' }, { type: 'addPhoto', target: 'front', uri: 'file:///front.jpg' });
+  expect(photoCount(again.photos)).toBe(6);
+  expect(again.photos.extras[0]).toEqual({ id, label: 'Boot', uri: 'file:///new.jpg' });
+  expect(again.photos.views.front).toEqual({ uri: 'file:///front.jpg' });
 });
 
 test('removing the licence photo reopens the identity step', () => {

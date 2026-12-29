@@ -34,8 +34,8 @@ export default function Checking() {
     <Screen
       top={24}
       footer={<Button title="Message our team" variant="secondary" onPress={() => openWhatsApp(SUPPORT_NUMBER)} />}>
-      <Tile color={colors.ink} width={64}>
-        <Icon name="clock" color={colors.brand} />
+      <Tile width={64}>
+        <Icon name="clock" />
       </Tile>
       <Txt variant="title">We’re checking your documents</Txt>
       <Txt color={colors.muted}>
