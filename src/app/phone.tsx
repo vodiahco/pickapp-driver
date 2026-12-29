@@ -50,10 +50,8 @@ const s = StyleSheet.create({
     height: 54,
     paddingHorizontal: 14,
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.line,
     borderRadius: radius.control,
-    backgroundColor: colors.white,
+    backgroundColor: colors.fill,
   },
-  number: { flex: 1, borderWidth: 2, borderColor: colors.ink, paddingHorizontal: 16 },
+  number: { flex: 1, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white, paddingHorizontal: 16 },
 });

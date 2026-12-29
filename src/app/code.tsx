@@ -48,7 +48,7 @@ export default function Code() {
         <Gap />
         <View style={{ flexDirection: 'row', gap: 8 }} accessible accessibilityLabel={`Code, ${code.length} of ${LENGTH} digits entered`}>
           {Array.from({ length: LENGTH }, (_, i) => (
-            <View key={i} style={[s.digit, i === code.length && { borderWidth: 2, borderColor: colors.ink }]}>
+            <View key={i} style={[s.digit, i === code.length && s.active]}>
               <Txt variant="title" accessibilityRole="text">
                 {code[i] ?? ''}
               </Txt>
@@ -81,10 +81,9 @@ const s = StyleSheet.create({
     height: 60,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.line,
     borderRadius: radius.control,
-    backgroundColor: colors.white,
+    backgroundColor: colors.fill,
   },
+  active: { borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.white },
   resend: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
 });

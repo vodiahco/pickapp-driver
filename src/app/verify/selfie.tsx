@@ -41,10 +41,10 @@ export default function Selfie() {
       </Txt>
       <Gap size={8} />
       <View style={s.guide}>
-        {/* TODO: replace the drawing with the front camera. */}
+        {/* TODO: replace the picture with the front camera. */}
         <Avatar size={240} uri={state.photoUri} />
       </View>
-      <Txt variant="heading" accessibilityRole="text" color={colors.brand} center>
+      <Txt variant="heading" accessibilityRole="text" color={colors.white} center>
         Hold still
       </Txt>
     </Screen>

@@ -1,8 +1,8 @@
 import { View } from 'react-native';
 
-import { Icon } from '@/components/icon';
+import { VerifiedBadge } from '@/components/art';
 import { Screen } from '@/components/screen';
-import { Button, Tile, Txt } from '@/components/ui';
+import { Button, Txt } from '@/components/ui';
 import { useStartAt } from '@/lib/navigation';
 import { firstName, listedAirports } from '@/state/driver';
 import { useDriver } from '@/state/provider';
@@ -15,13 +15,13 @@ export default function Approved() {
   const where = airport ? `at ${airport.short} airport${state.nearby ? ' and nearby' : ''}` : 'nearby';
 
   return (
-    <Screen background={colors.brand} footer={<Button title="Start taking calls" onPress={() => startAt('/home')} />}>
-      <View style={{ flex: 1, justifyContent: 'center', gap: 16, paddingHorizontal: 8 }}>
-        <Tile color={colors.ink} width={72}>
-          <Icon name="shield" color={colors.brand} />
-        </Tile>
+    <Screen footer={<Button title="Start taking calls" onPress={() => startAt('/home')} />}>
+      <View style={{ flex: 1, justifyContent: 'center', gap: 16 }}>
+        <VerifiedBadge size={80} />
         <Txt variant="display">You’re verified, {firstName(state)}</Txt>
-        <Txt>Passengers {where} can now see you with a verified shield next to your name.</Txt>
+        <Txt color={colors.muted}>
+          Passengers {where} can now see you with a blue verified badge next to your name.
+        </Txt>
       </View>
     </Screen>
   );

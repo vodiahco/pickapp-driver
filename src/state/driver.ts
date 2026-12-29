@@ -4,7 +4,7 @@ import { airports } from '@/data/sample';
 export type StepId = 'details' | 'identity' | 'vehicle' | 'documents' | 'work';
 export const stepOrder: StepId[] = ['details', 'identity', 'vehicle', 'documents', 'work'];
 
-export type DocId = 'vehicleLicence' | 'insurance' | 'roadworthiness' | 'ownership' | 'vehiclePhotos';
+export type DocId = 'vehicleLicence' | 'insurance' | 'roadworthiness' | 'ownership';
 export type Doc = {
   status: 'missing' | 'uploading' | 'added';
   file?: string;
@@ -12,6 +12,15 @@ export type Doc = {
   /** Set when a verified driver replaces a document and it has to be checked again. */
   checking?: boolean;
 };
+
+export type PhotoView = 'front' | 'back' | 'left' | 'right' | 'interior';
+/** The five photos every driver has to add. */
+export const photoViews: PhotoView[] = ['front', 'back', 'left', 'right', 'interior'];
+
+/** `uri` is null for the sample pictures that come with the app. */
+export type Photo = { uri: string | null };
+export type ExtraPhoto = Photo & { id: string; label: string };
+export type VehiclePhotos = { views: Record<PhotoView, Photo | null>; extras: ExtraPhoto[] };
 
 export type ReviewId = 'licence' | 'selfie' | 'vehicleLicence' | 'insurance' | 'roadworthiness';
 export type ReviewStatus = 'checking' | 'approved' | 'rejected';
@@ -47,6 +56,7 @@ export type DriverState = {
   nin: string;
   selfie: boolean;
   vehicle: Vehicle;
+  photos: VehiclePhotos;
   docs: Record<DocId, Doc>;
   /** FAAN permits by airport code. */
   permits: Record<string, Doc>;
@@ -68,6 +78,9 @@ export type Action =
   | { type: 'setNin'; nin: string }
   | { type: 'takeSelfie' }
   | { type: 'saveVehicle'; vehicle: Vehicle }
+  /** `target` is one of the five views, the id of an extra photo to replace, or 'extra' for a new one. */
+  | { type: 'addPhoto'; target: string; uri: string | null }
+  | { type: 'savePhotos' }
   | { type: 'uploadDoc'; id: DocId }
   | { type: 'uploadPermit'; code: string }
   | { type: 'uploadTick' }
@@ -84,7 +97,6 @@ const docFiles: Record<DocId, string> = {
   insurance: 'insurance.jpg',
   roadworthiness: 'roadworthiness.pdf',
   ownership: 'proof-of-ownership.pdf',
-  vehiclePhotos: '3 photos',
 };
 
 const tick = (doc: Doc): Doc => {
@@ -120,7 +132,11 @@ export function reducer(state: DriverState, action: Action): DriverState {
     case 'takeSelfie':
       return { ...state, selfie: true, steps: { ...state.steps, identity: licenceComplete(state.licence, state.nin) } };
     case 'saveVehicle':
-      return { ...state, vehicle: action.vehicle, steps: { ...state.steps, vehicle: true } };
+      return { ...state, vehicle: action.vehicle };
+    case 'addPhoto':
+      return { ...state, photos: addPhoto(state.photos, action.target, action.uri) };
+    case 'savePhotos':
+      return { ...state, steps: { ...state.steps, vehicle: photosComplete(state.photos) } };
     case 'uploadDoc':
       return {
         ...state,
@@ -166,6 +182,25 @@ export function reducer(state: DriverState, action: Action): DriverState {
       return { ...state, pickups: state.pickups.map((p) => (p.id === action.id ? { ...p, confirmed: true } : p)) };
   }
 }
+
+const isView = (target: string): target is PhotoView => (photoViews as string[]).includes(target);
+
+function addPhoto({ views, extras }: VehiclePhotos, target: string, uri: string | null): VehiclePhotos {
+  if (isView(target)) return { views: { ...views, [target]: { uri } }, extras };
+  if (extras.some(({ id }) => id === target)) {
+    return { views, extras: extras.map((extra) => (extra.id === target ? { ...extra, uri } : extra)) };
+  }
+  // The sample extra photo is of the boot.
+  const label = uri ? `Extra photo ${extras.length + 1}` : 'Boot';
+  return { views, extras: [...extras, { id: `extra-${extras.length + 1}`, label, uri }] };
+}
+
+export const missingViews = ({ views }: VehiclePhotos) => photoViews.filter((view) => !views[view]);
+
+export const photosComplete = (photos: VehiclePhotos) => missingViews(photos).length === 0;
+
+export const photoCount = (photos: VehiclePhotos) =>
+  photoViews.length - missingViews(photos).length + photos.extras.length;
 
 export const isUploading = (state: DriverState) =>
   [...Object.values(state.docs), ...Object.values(state.permits)].some((doc) => doc.status === 'uploading');

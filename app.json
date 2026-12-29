@@ -28,7 +28,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#16181d",
+          "backgroundColor": "#101114",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 96
         }
@@ -36,8 +36,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "PickApp uses the photo you choose so passengers can recognise you.",
-          "cameraPermission": false,
+          "photosPermission": "PickApp uses the photos you choose for your driver profile and your vehicle.",
+          "cameraPermission": "PickApp uses the camera to take photos of your vehicle.",
           "microphonePermission": false
         }
       ]

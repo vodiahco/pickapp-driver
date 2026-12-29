@@ -46,9 +46,9 @@ export default function Work() {
               aria-checked={checked}
               onPress={() => toggle(code)}
               style={[s.airport, checked && s.airportChecked]}>
-              <CodeTile text={code} color={checked ? colors.brand : colors.ground} />
+              <CodeTile text={code} color={checked ? colors.brandSoft : colors.white} />
               <Lines title={name} note={note} />
-              <View style={[s.box, checked && { backgroundColor: colors.ink, borderColor: colors.ink }]}>
+              <View style={[s.box, checked && { backgroundColor: colors.ink }]}>
                 {checked && <Icon name="check" size={18} color={colors.brand} />}
               </View>
             </Pressable>
@@ -64,7 +64,7 @@ export default function Work() {
         );
       })}
       <Gap />
-      <Card>
+      <Card style={{ padding: 14 }}>
         <Lines title="Show me to people nearby" note="Uses your location while you’re available" />
         <Toggle label="Show me to people nearby" value={nearby} onChange={setNearby} />
       </Card>
@@ -83,20 +83,18 @@ const s = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 12,
-    borderWidth: 1,
-    borderColor: colors.line,
+    borderWidth: 2,
+    borderColor: 'transparent',
     borderRadius: radius.card,
-    backgroundColor: colors.white,
+    backgroundColor: colors.fill,
   },
-  airportChecked: { borderWidth: 2, borderColor: colors.ink, padding: 11 },
+  airportChecked: { borderColor: colors.ink, backgroundColor: colors.white },
   box: {
     width: 28,
     height: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: colors.line,
-    borderRadius: radius.tile,
-    backgroundColor: colors.white,
+    borderRadius: radius.control,
+    backgroundColor: colors.line,
   },
 });

@@ -27,7 +27,9 @@ Then scan the QR code with Expo Go on your phone, or press `w` to open the app i
 There is no backend yet, so nothing leaves the phone and closing the app resets it.
 
 - **WhatsApp code:** any 6 digits are accepted. No message is sent.
-- **Licence, selfie and documents:** the buttons add a sample file with a pretend upload. The camera and file picker are not connected. The profile photo does use the phone's real photo picker.
+- **Licence, selfie and documents:** the buttons add a sample file with a pretend upload. The camera and file picker are not connected for these.
+- **Profile and vehicle photos:** these use the phone's real camera and photo picker, and stay on the phone. In a browser the vehicle shutter button adds a sample picture instead.
+- **Pictures:** the driver, car and vehicle photos in `assets/images` were made with AI. The map on the home screen is a drawing.
 - **Checking:** one document is approved every two seconds, then the insurance photo is turned down, so every screen can be seen.
 - **Pickups, reviews, ratings and expiry dates:** made up, in `src/data/sample.ts`.
 - **Support number:** `SUPPORT_NUMBER` in `src/data/sample.ts` is a placeholder. Change it before release.

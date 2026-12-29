@@ -1,17 +1,17 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 
-import { Taxi } from '@/components/art';
 import { Screen } from '@/components/screen';
-import { Button, Card, Field, Options, Txt } from '@/components/ui';
-import { useContinue } from '@/lib/navigation';
+import { Button, Field, Options, Txt } from '@/components/ui';
+import { photosRoute } from '@/lib/navigation';
 import { digits, formatPlate, isPlate, isYear, type Vehicle } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors, radius } from '@/theme';
 
 export default function VehicleScreen() {
   const { state, dispatch } = useDriver();
-  const goOn = useContinue('vehicle');
+  const router = useRouter();
   const [form, setForm] = useState(state.vehicle);
   const set = (key: keyof Vehicle) => (value: string) => setForm({ ...form, [key]: value });
 
@@ -22,7 +22,8 @@ export default function VehicleScreen() {
 
   const save = () => {
     dispatch({ type: 'saveVehicle', vehicle: { ...form, model: form.model.trim(), colour: form.colour.trim() } });
-    goOn();
+    if (state.stage === 'verified') router.back();
+    else router.push(photosRoute);
   };
 
   return (
@@ -30,12 +31,17 @@ export default function VehicleScreen() {
       title="Your vehicle"
       gap={16}
       footer={<Button title="Save and continue" disabled={!plateOk || !yearOk || !modelOk || !colourOk} onPress={save} />}>
-      <Card style={{ flexDirection: 'column', paddingTop: 20, paddingBottom: 16 }}>
-        <Taxi />
+      <View style={s.preview}>
+        <Image
+          source={require('@/assets/images/sample/car.webp')}
+          style={{ width: '100%', height: '100%' }}
+          resizeMode="cover"
+          accessibilityLabel="Sample picture of a silver car"
+        />
         <View style={s.plate}>
           <Txt variant="code">{form.plate || 'ABC-123DE'}</Txt>
         </View>
-      </Card>
+      </View>
       <View style={s.row}>
         <Field
           label="Plate number"
@@ -79,14 +85,18 @@ export default function VehicleScreen() {
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12 },
+  preview: { aspectRatio: 358 / 172, borderRadius: radius.card, overflow: 'hidden', backgroundColor: colors.fill },
   plate: {
-    minWidth: 125,
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    backgroundColor: colors.white,
     height: 40,
     paddingHorizontal: 12,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
     borderColor: colors.ink,
-    borderRadius: radius.tile,
+    borderRadius: radius.control,
   },
 });

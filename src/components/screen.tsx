@@ -15,8 +15,6 @@ type Props = {
   title?: string;
   /** Pinned under the scrolling content. */
   footer?: ReactNode;
-  /** Pinned at the very top, behind the status bar. */
-  header?: ReactNode;
   background?: string;
   /** Light text on a dark background. */
   dark?: boolean;
@@ -32,8 +30,7 @@ export function Screen({
   children,
   title,
   footer,
-  header,
-  background = colors.ground,
+  background = colors.white,
   dark,
   gap = 12,
   top = title === undefined ? 12 : 8,
@@ -49,8 +46,8 @@ export function Screen({
     <KeyboardAvoidingView
       behavior={Platform.OS === 'web' ? undefined : 'padding'}
       style={{ flex: 1, backgroundColor: background }}>
-      <StatusBar style={dark || header ? 'light' : 'dark'} />
-      {header ?? <View style={{ height: insets.top }} />}
+      <StatusBar style={dark ? 'light' : 'dark'} />
+      <View style={{ height: insets.top }} />
       {title !== undefined && <TopBar title={title} color={dark ? colors.white : colors.ink} />}
       <ScrollView
         style={{ flex: 1 }}

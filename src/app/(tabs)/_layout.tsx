@@ -21,7 +21,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.ground } }}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.white } }}
       tabBar={(props) => <TabBar {...props} />}>
       {tabs.map(({ name, title }) => (
         <Tabs.Screen key={name} name={name} options={{ title }} />

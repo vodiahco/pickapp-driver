@@ -48,10 +48,10 @@ export default function PickupScreen() {
       }>
       <Txt variant="title">{confirmed ? `You’re picking up ${passenger}` : `Is this what you agreed with ${passenger}?`}</Txt>
       <Gap />
-      <Card style={{ flexDirection: 'column', alignItems: 'stretch', padding: 16 }}>
+      <Card style={{ flexDirection: 'column', alignItems: 'stretch' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <Tile color={colors.brand}>
-            <Icon name={pickup.toAirport ? 'car' : 'plane'} />
+          <Tile color={colors.brandSoft}>
+            <Icon name={pickup.toAirport ? 'car' : 'plane'} color={colors.brandDeep} />
           </Tile>
           <Lines big title={when} note={pickup.timeNote} />
         </View>

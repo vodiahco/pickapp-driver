@@ -11,7 +11,6 @@ const documents: { id: DocId; title: string; hint: string }[] = [
   { id: 'insurance', title: 'Insurance certificate', hint: 'Photo or PDF' },
   { id: 'roadworthiness', title: 'Roadworthiness', hint: 'Photo or PDF' },
   { id: 'ownership', title: 'Proof of ownership', hint: 'Photo or PDF' },
-  { id: 'vehiclePhotos', title: 'Photos of the vehicle', hint: 'Front, back and inside' },
 ];
 
 export default function VehicleDocuments() {

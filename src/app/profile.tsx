@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
-import { Avatar } from '@/components/art';
-import { Icon } from '@/components/icon';
+import { Avatar, VerifiedBadge } from '@/components/art';
+import { PhotoStrip } from '@/components/vehicle-photos';
 import { Fact } from '@/components/rows';
 import { Screen } from '@/components/screen';
 import { Card, Notice, Txt } from '@/components/ui';
@@ -16,16 +16,16 @@ export default function Profile() {
   const { vehicle } = state;
   return (
     <Screen title="Your public profile">
-      <Card style={{ padding: 16 }}>
+      <Card>
         <Avatar size={84} uri={state.photoUri} />
         <View style={{ flex: 1, gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Txt variant="title" style={{ flexShrink: 1 }}>
               {state.details.displayName}
             </Txt>
-            <Icon name="shield" color={colors.good} />
+            <VerifiedBadge size={24} />
           </View>
-          <Txt variant="small" color={colors.good}>
+          <Txt variant="small" color={colors.brandDeep}>
             Verified driver
           </Txt>
           <Txt variant="small" color={colors.muted}>
@@ -33,13 +33,14 @@ export default function Profile() {
           </Txt>
         </View>
       </Card>
-      <Card style={{ flexDirection: 'column', alignItems: 'stretch', padding: 16 }}>
+      <Card style={{ flexDirection: 'column', alignItems: 'stretch' }}>
         <Fact label="Vehicle" value={`${vehicle.colour} ${vehicle.model}`} />
         <Fact label="Plate number" value={vehicle.plate} />
         <Fact label="Passenger seats" value={vehicle.seats} />
         <Fact label="Large bags" value={vehicle.bags} />
         <Fact label="Works at" value={workSummary(state)} />
       </Card>
+      <PhotoStrip photos={state.photos} />
       <Notice icon="shield">Passengers never see your NIN, licence or vehicle documents.</Notice>
     </Screen>
   );

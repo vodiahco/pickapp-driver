@@ -1,15 +1,15 @@
-import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Redirect, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { MapDrawing } from '@/components/art';
 import { Icon } from '@/components/icon';
-import { IconRow } from '@/components/rows';
-import { Screen } from '@/components/screen';
-import { Button, Card, Chevron, CodeTile, Gap, Lines, Notice, Tile, Toggle, Txt } from '@/components/ui';
+import { Button, Chevron, Divider, Tile, Toggle, Txt } from '@/components/ui';
 import { sampleStats } from '@/data/sample';
-import { listedAirports } from '@/state/driver';
+import { listedAirports, type Pickup } from '@/state/driver';
 import { useDriver } from '@/state/provider';
-import { colors, type } from '@/theme';
+import { colors, radius, shadow, type } from '@/theme';
 
 export default function Home() {
   const router = useRouter();
@@ -18,115 +18,169 @@ export default function Home() {
   const { available } = state;
   const setAvailable = (value: boolean) => dispatch({ type: 'setAvailable', available: value });
 
-  const listed = listedAirports(state);
+  if (!state.signedIn) return <Redirect href="/" />;
+
+  const listed = listedAirports(state).map((airport) => airport.short);
   const toConfirm = state.pickups.find((p) => !p.confirmed);
   const next = state.pickups.find((p) => p.confirmed);
 
-  const header = (
-    <View style={[s.header, { paddingTop: insets.top + 12 }]}>
-      <View style={{ flex: 1, gap: 4 }}>
-        <Txt accessibilityRole="header" style={type.title} color={available ? colors.brand : colors.white}>
-          {available ? 'You’re available' : 'You’re hidden'}
-        </Txt>
-        <Txt variant="small" color={colors.white}>
-          {available ? 'Passengers can see you and call' : 'Nobody can call you from PickApp'}
-        </Txt>
-      </View>
-      <Toggle label="Available for pickups" value={available} onChange={setAvailable} />
-    </View>
-  );
-
-  const nextPickup = next && (
-    <>
-      <Txt variant="heading">Next pickup</Txt>
-      <IconRow
-        icon={next.toAirport ? 'car' : 'plane'}
-        tile={colors.brand}
-        title={`${next.shortDay}, ${next.time}`}
-        note={`${next.passenger}, ${next.trip}`}
-        onPress={() => router.push(`/pickup/${next.id}`)}
-      />
-    </>
-  );
-
-  if (!available) {
-    const places = [listed[0] && `at ${listed[0].short} airport`, state.nearby && 'to people nearby'].filter(Boolean);
-    return (
-      <Screen tab header={header} top={20}>
-        <Txt variant="heading">Ready for a pickup?</Txt>
-        <Txt color={colors.muted}>Turn on availability to appear {places.join(' and ')}.</Txt>
-        <Gap />
-        <Button title="Go available" onPress={() => setAvailable(true)} />
-        <Gap />
-        {nextPickup}
-        {next && <Notice icon="clock">You still need to do pickups you’ve already confirmed.</Notice>}
-      </Screen>
-    );
-  }
+  const where =
+    listed.length === 1
+      ? `${listed[0]} airport, international`
+      : listed.length
+        ? `${listed.join(', ')} airports`
+        : state.nearby
+          ? 'People nearby can find you'
+          : 'Add an airport permit to be listed';
+  const places = [listed.length && `at ${listed[0]} airport`, state.nearby && 'to people nearby'].filter(Boolean).join(' and ');
 
   return (
-    <Screen tab header={header} top={20}>
-      <Txt variant="heading">You’re listed at</Txt>
-      {listed.map((airport) => (
-        <Card
-          key={airport.code}
-          onPress={() => router.push('/verify/work')}
-          label={`${airport.listing}. Change where you’re waiting`}
-          style={{ padding: 12 }}>
-          <CodeTile text={airport.code} />
-          <Lines title={airport.listing} note="Change where you’re waiting" />
-          <Chevron />
-        </Card>
-      ))}
-      {listed.length === 0 && (
-        <IconRow
-          icon="car"
-          title={state.nearby ? 'Nearby only' : 'Not listed anywhere yet'}
-          note="Add an airport permit to be listed there"
-          onPress={() => router.push('/verify/work')}
+    <View style={{ flex: 1, backgroundColor: colors.white }}>
+      <StatusBar style="dark" />
+      <MapDrawing faded={!available} />
+      <ScrollView contentContainerStyle={{ flexGrow: 1 }} bounces={false} showsVerticalScrollIndicator={false}>
+        <View style={[s.map, { minHeight: insets.top + 230 }]}>
+          <View style={[s.pin, { top: insets.top + 157, backgroundColor: available ? colors.brand : colors.ink }]}>
+            <Icon name="car" color={colors.white} />
+          </View>
+        </View>
+        <View style={s.panel}>
+          {available ? (
+            <>
+              {toConfirm && (
+                <>
+                  <Txt variant="heading">Confirm this pickup</Txt>
+                  <View style={s.row}>
+                    <Tile round>
+                      <Txt variant="label">{toConfirm.passenger[0]}</Txt>
+                    </Tile>
+                    <PickupLines
+                      title={`${toConfirm.passenger}, ${toConfirm.shortDay} at ${toConfirm.time}`}
+                      note={`${toConfirm.trip.split(',')[0]}, going to ${toConfirm.goingTo}`}
+                    />
+                    <Txt variant="label">{toConfirm.fare}</Txt>
+                  </View>
+                  <Button title="Check and confirm" style={s.button} onPress={() => router.push(`/pickup/${toConfirm.id}`)} />
+                  <Divider />
+                </>
+              )}
+              {next && (
+                <>
+                  <NextPickup pickup={next} onPress={() => router.push(`/pickup/${next.id}`)} />
+                  <Divider />
+                </>
+              )}
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {[
+                  [sampleStats.calls, 'Calls this week'],
+                  [sampleStats.pickups, 'Pickups'],
+                  [sampleStats.rating, 'Rating'],
+                ].map(([value, label]) => (
+                  <View key={label} style={{ flex: 1 }} accessible accessibilityLabel={`${label}, ${value}`}>
+                    <Txt style={type.title}>{value}</Txt>
+                    <Txt variant="small" color={colors.muted}>
+                      {label}
+                    </Txt>
+                  </View>
+                ))}
+              </View>
+            </>
+          ) : (
+            <>
+              <Txt variant="title">Ready for a pickup?</Txt>
+              <Txt color={colors.muted}>Go available to appear {places}.</Txt>
+              <Button title="Go available" style={s.button} onPress={() => setAvailable(true)} />
+              {next && (
+                <>
+                  <Divider />
+                  <NextPickup pickup={next} onPress={() => router.push(`/pickup/${next.id}`)} />
+                  <Txt variant="small" color={colors.muted}>
+                    You still need to do pickups you’ve confirmed.
+                  </Txt>
+                </>
+              )}
+            </>
+          )}
+        </View>
+      </ScrollView>
+      <View style={[s.status, { top: insets.top + 8 }]}>
+        <PickupLines
+          title={available ? 'You’re available' : 'You’re hidden'}
+          note={available ? where : 'Passengers can’t see or call you'}
         />
-      )}
-      {toConfirm && (
-        <Card style={{ flexDirection: 'column', alignItems: 'stretch', padding: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Tile color={colors.ink}>
-              <Icon name="calendar" color={colors.brand} />
-            </Tile>
-            <Lines
-              title={`${toConfirm.passenger} saved a pickup`}
-              note={`${toConfirm.shortDay}, ${toConfirm.time}, ${toConfirm.toAirport ? 'to the airport' : 'international'}`}
-            />
-          </View>
-          <Button title="Check and confirm" onPress={() => router.push(`/pickup/${toConfirm.id}`)} />
-        </Card>
-      )}
-      {nextPickup}
-      <Txt variant="heading">This week</Txt>
-      <Card style={{ padding: 16, gap: 8 }}>
-        {[
-          [sampleStats.calls, 'Calls'],
-          [sampleStats.pickups, 'Pickups'],
-          [sampleStats.rating, 'Rating'],
-        ].map(([value, label]) => (
-          <View key={label} style={{ flex: 1, alignItems: 'center', gap: 4 }} accessible accessibilityLabel={`${label}, ${value}`}>
-            <Txt style={type.heading}>{value}</Txt>
-            <Txt variant="small" color={colors.muted}>
-              {label}
-            </Txt>
-          </View>
-        ))}
-      </Card>
-    </Screen>
+        <Toggle label="Available for pickups" value={available} onChange={setAvailable} />
+      </View>
+    </View>
+  );
+}
+
+const PickupLines = ({ title, note }: { title: string; note: string }) => (
+  <View style={{ flex: 1 }}>
+    <Txt variant="label">{title}</Txt>
+    <Txt variant="small" color={colors.muted}>
+      {note}
+    </Txt>
+  </View>
+);
+
+function NextPickup({ pickup, onPress }: { pickup: Pickup; onPress: () => void }) {
+  const day = pickup.shortDay === 'Today' ? 'today' : pickup.shortDay;
+  const title = `${pickup.passenger}, ${day} at ${pickup.time}`;
+  const note = pickup.toAirport ? pickup.trip : `${pickup.trip} terminal`;
+  return (
+    <>
+      <Txt variant="heading">Next pickup</Txt>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${title}, ${note}`}
+        onPress={onPress}
+        style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}>
+        <Tile round color={colors.brandSoft}>
+          <Icon name={pickup.toAirport ? 'car' : 'plane'} size={22} color={colors.brandDeep} />
+        </Tile>
+        <PickupLines title={title} note={note} />
+        <Chevron />
+      </Pressable>
+    </>
   );
 }
 
 const s = StyleSheet.create({
-  header: {
+  map: { flex: 1, alignItems: 'center' },
+  pin: {
+    position: 'absolute',
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.white,
+    borderRadius: 22,
+  },
+  panel: {
+    ...shadow,
+    gap: 14,
+    paddingTop: 20,
+    paddingBottom: 18,
+    paddingHorizontal: 16,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    backgroundColor: colors.white,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  button: { minHeight: 52 },
+  status: {
+    ...shadow,
+    position: 'absolute',
+    left: 16,
+    right: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingHorizontal: 16,
-    paddingBottom: 20,
-    backgroundColor: colors.ink,
+    paddingVertical: 12,
+    paddingLeft: 16,
+    paddingRight: 14,
+    borderRadius: radius.card,
+    backgroundColor: colors.white,
   },
 });
