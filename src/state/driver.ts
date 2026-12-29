@@ -5,6 +5,7 @@ export type StepId = 'details' | 'identity' | 'vehicle' | 'documents' | 'work';
 export const stepOrder: StepId[] = ['details', 'identity', 'vehicle', 'documents', 'work'];
 
 export type DocId = 'vehicleLicence' | 'insurance' | 'roadworthiness' | 'ownership';
+export const docOrder: DocId[] = ['vehicleLicence', 'insurance', 'roadworthiness', 'ownership'];
 export type Doc = {
   status: 'missing' | 'uploading' | 'added';
   file?: string;
@@ -20,6 +21,7 @@ export const photoViews: PhotoView[] = ['front', 'back', 'left', 'right', 'inter
 /** `uri` is null for the sample pictures that come with the app. */
 export type Photo = { uri: string | null };
 export type ExtraPhoto = Photo & { id: string; label: string };
+export type LicenceSide = 'front' | 'back';
 export type VehiclePhotos = { views: Record<PhotoView, Photo | null>; extras: ExtraPhoto[] };
 
 export type ReviewId = 'licence' | 'selfie' | 'vehicleLicence' | 'insurance' | 'roadworthiness';
@@ -52,9 +54,9 @@ export type DriverState = {
   phone: string;
   photoUri: string | null;
   details: Details;
-  licence: { front: boolean; back: boolean };
+  licence: Record<LicenceSide, Photo | null>;
   nin: string;
-  selfie: boolean;
+  selfie: Photo | null;
   vehicle: Vehicle;
   photos: VehiclePhotos;
   docs: Record<DocId, Doc>;
@@ -73,19 +75,20 @@ export type Action =
   | { type: 'setPhone'; phone: string }
   | { type: 'signIn' }
   | { type: 'setPhoto'; uri: string }
-  | { type: 'saveDetails'; details: Details }
-  | { type: 'setLicence'; side: 'front' | 'back'; added: boolean }
+  | { type: 'setDetails'; details: Partial<Details> }
+  | { type: 'addLicence'; side: LicenceSide; uri: string | null }
   | { type: 'setNin'; nin: string }
-  | { type: 'takeSelfie' }
-  | { type: 'saveVehicle'; vehicle: Vehicle }
+  | { type: 'addSelfie'; uri: string | null }
+  | { type: 'setVehicle'; vehicle: Partial<Vehicle> }
   /** `target` is one of the five views, the id of an extra photo to replace, or 'extra' for a new one. */
   | { type: 'addPhoto'; target: string; uri: string | null }
-  | { type: 'savePhotos' }
   | { type: 'uploadDoc'; id: DocId }
   | { type: 'uploadPermit'; code: string }
   | { type: 'uploadTick' }
-  | { type: 'saveDocuments' }
-  | { type: 'saveWork'; airports: string[]; nearby: boolean }
+  | { type: 'setAirports'; airports: string[] }
+  | { type: 'setNearby'; nearby: boolean }
+  /** Sent from the last screen of a step. It only counts if everything in the step is filled in. */
+  | { type: 'finishStep'; step: StepId }
   | { type: 'sendForChecking' }
   | { type: 'reviewTick' }
   | { type: 'replaceRejected' }
@@ -121,22 +124,18 @@ export function reducer(state: DriverState, action: Action): DriverState {
       return { ...state, signedIn: true };
     case 'setPhoto':
       return { ...state, photoUri: action.uri };
-    case 'saveDetails':
-      return { ...state, details: action.details, steps: { ...state.steps, details: true } };
-    case 'setLicence': {
-      const licence = { ...state.licence, [action.side]: action.added };
-      return { ...state, licence, steps: { ...state.steps, identity: state.selfie && licenceComplete(licence, state.nin) } };
-    }
+    case 'setDetails':
+      return { ...state, details: { ...state.details, ...action.details } };
+    case 'addLicence':
+      return { ...state, licence: { ...state.licence, [action.side]: { uri: action.uri } } };
     case 'setNin':
-      return { ...state, nin: action.nin, steps: { ...state.steps, identity: state.selfie && licenceComplete(state.licence, action.nin) } };
-    case 'takeSelfie':
-      return { ...state, selfie: true, steps: { ...state.steps, identity: licenceComplete(state.licence, state.nin) } };
-    case 'saveVehicle':
-      return { ...state, vehicle: action.vehicle };
+      return { ...state, nin: action.nin };
+    case 'addSelfie':
+      return { ...state, selfie: { uri: action.uri } };
+    case 'setVehicle':
+      return { ...state, vehicle: { ...state.vehicle, ...action.vehicle } };
     case 'addPhoto':
       return { ...state, photos: addPhoto(state.photos, action.target, action.uri) };
-    case 'savePhotos':
-      return { ...state, steps: { ...state.steps, vehicle: photosComplete(state.photos) } };
     case 'uploadDoc':
       return {
         ...state,
@@ -160,10 +159,12 @@ export function reducer(state: DriverState, action: Action): DriverState {
       };
     case 'uploadTick':
       return { ...state, docs: mapValues(state.docs, tick), permits: mapValues(state.permits, tick) };
-    case 'saveDocuments':
-      return { ...state, steps: { ...state.steps, documents: documentsComplete(state) } };
-    case 'saveWork':
-      return { ...state, airports: action.airports, nearby: action.nearby, steps: { ...state.steps, work: true } };
+    case 'setAirports':
+      return { ...state, airports: action.airports };
+    case 'setNearby':
+      return { ...state, nearby: action.nearby };
+    case 'finishStep':
+      return { ...state, steps: { ...state.steps, [action.step]: stepComplete(state, action.step) } };
     case 'sendForChecking':
       if (!allStepsDone(state)) return state;
       return { ...state, stage: 'checking', review: mapValues(state.review, () => 'checking') };
@@ -205,18 +206,34 @@ export const photoCount = (photos: VehiclePhotos) =>
 export const isUploading = (state: DriverState) =>
   [...Object.values(state.docs), ...Object.values(state.permits)].some((doc) => doc.status === 'uploading');
 
-export const documentsComplete = (state: Pick<DriverState, 'docs'>) =>
-  Object.values(state.docs).every((doc) => doc.status === 'added');
+/** Without a permit a driver can only be found nearby, so one of the two is needed. */
+export const canBeFound = ({ airports: chosen, permits, nearby }: Pick<DriverState, 'airports' | 'permits' | 'nearby'>) =>
+  nearby || chosen.some((code) => permits[code]?.status === 'added');
 
-export const licenceComplete = (licence: DriverState['licence'], nin: string) =>
-  licence.front && licence.back && isNin(nin);
+export function stepComplete(state: DriverState, step: StepId): boolean {
+  switch (step) {
+    case 'details':
+      return !!state.details.fullName && !!state.details.displayName;
+    case 'identity':
+      return !!state.licence.front && !!state.licence.back && isNin(state.nin) && !!state.selfie;
+    case 'vehicle':
+      return isPlate(state.vehicle.plate) && isYear(state.vehicle.year) && photosComplete(state.photos);
+    case 'documents':
+      return Object.values(state.docs).every((doc) => doc.status === 'added');
+    case 'work':
+      return canBeFound(state);
+  }
+}
 
-export const allStepsDone = (state: DriverState) => stepOrder.every((id) => state.steps[id]);
+/** Checked again each time, because a driver can go back and change something in a finished step. */
+export const stepDone = (state: DriverState, id: StepId) => state.steps[id] && stepComplete(state, id);
+
+export const allStepsDone = (state: DriverState) => stepOrder.every((id) => stepDone(state, id));
 
 /** The next unfinished step after `current`, going back to the start if later ones are done. */
 export function nextStep(state: DriverState, current?: StepId): StepId | undefined {
   const start = current ? stepOrder.indexOf(current) + 1 : 0;
-  return [...stepOrder.slice(start), ...stepOrder.slice(0, start)].find((id) => id !== current && !state.steps[id]);
+  return [...stepOrder.slice(start), ...stepOrder.slice(0, start)].find((id) => id !== current && !stepDone(state, id));
 }
 
 /** Airports where the driver is listed. An airport only counts once its FAAN permit is approved. */

@@ -33,6 +33,15 @@ export function Txt({
 
 export const Gap = ({ size = 4 }: { size?: number }) => <View style={{ height: size }} />;
 
+/** The question at the top of a screen, with a line of help under it. */
+export const Question = ({ title, children }: { title: string; children?: ReactNode }) => (
+  <>
+    <Txt variant="title">{title}</Txt>
+    {!!children && <Txt color={colors.muted}>{children}</Txt>}
+    <Gap />
+  </>
+);
+
 type ButtonProps = {
   title: string;
   onPress: () => void;

@@ -3,12 +3,13 @@ import { useRouter, type Href } from 'expo-router';
 import { nextStep, type StepId } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 
+/** The first screen of each step. */
 export const stepRoutes = {
-  details: '/verify/details',
-  identity: '/verify/identity',
-  vehicle: '/verify/vehicle',
-  documents: '/verify/documents',
-  work: '/verify/work',
+  details: '/verify/name',
+  identity: '/verify/licence/front',
+  vehicle: '/verify/plate',
+  documents: '/verify/document/vehicleLicence',
+  work: '/verify/airports',
 } as const satisfies Record<StepId, Href>;
 
 /** Clears the back stack, so the back button can't return to a finished flow. */
@@ -20,16 +21,14 @@ export function useStartAt() {
   };
 }
 
-/** Vehicle details lead to the photos, which finish the vehicle step. */
-export const photosRoute = '/verify/photos' as const satisfies Href;
-
-/** Where "Save and continue" goes: the next unfinished step, or back to where the driver came from. */
-export function useContinue(step: StepId) {
+/** For the last screen of a step: goes to the next unfinished step, or back to where the driver came from. */
+export function useFinishStep(step: StepId) {
   const router = useRouter();
-  const { state } = useDriver();
+  const { state, dispatch } = useDriver();
   return () => {
+    dispatch({ type: 'finishStep', step });
     const next = nextStep(state, step);
-    if (state.stage === 'verified') router.back();
+    if (state.stage === 'verified') router.dismissAll();
     else if (next) router.push(stepRoutes[next]);
     else router.dismissTo('/verify');
   };

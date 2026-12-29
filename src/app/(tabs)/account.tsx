@@ -7,7 +7,7 @@ import { Icon, type IconName } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Button, Card, Chevron, Divider, Lines, Tile, Txt } from '@/components/ui';
 import { newDriver, sampleStats, SUPPORT_NUMBER } from '@/data/sample';
-import { useStartAt } from '@/lib/navigation';
+import { stepRoutes, useStartAt } from '@/lib/navigation';
 import { openWhatsApp } from '@/lib/whatsapp';
 import { workSummary } from '@/state/driver';
 import { useDriver } from '@/state/provider';
@@ -19,8 +19,8 @@ export default function Account() {
   const { state, dispatch } = useDriver();
 
   const rows: { icon: IconName; title: string; note: string; onPress: () => void }[] = [
-    { icon: 'car', title: 'Vehicle', note: `${state.vehicle.model}, ${state.vehicle.plate}`, onPress: () => router.push('/verify/vehicle') },
-    { icon: 'plane', title: 'Where you work', note: workSummary(state), onPress: () => router.push('/verify/work') },
+    { icon: 'car', title: 'Vehicle', note: `${state.vehicle.model}, ${state.vehicle.plate}`, onPress: () => router.push(stepRoutes.vehicle) },
+    { icon: 'plane', title: 'Where you work', note: workSummary(state), onPress: () => router.push(stepRoutes.work) },
     { icon: 'user', title: 'See your public profile', note: 'What passengers see', onPress: () => router.push('/profile') },
     { icon: 'star', title: 'Reviews', note: `${sampleStats.reviews} reviews`, onPress: () => router.push('/reviews') },
     { icon: 'message', title: 'Message our team', note: 'Opens WhatsApp', onPress: () => openWhatsApp(SUPPORT_NUMBER) },
@@ -34,7 +34,7 @@ export default function Account() {
   return (
     <Screen tab>
       <Txt variant="title">Account</Txt>
-      <Card onPress={() => router.push('/verify/details')} label={`${state.details.fullName}. Edit your details`}>
+      <Card onPress={() => router.push(stepRoutes.details)} label={`${state.details.fullName}. Edit your details`}>
         <Avatar size={56} uri={state.photoUri} />
         <View style={{ flex: 1, gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>

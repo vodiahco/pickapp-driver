@@ -5,7 +5,7 @@ import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Button, Chevron, Gap, Lines, ListRow, Tile, Txt } from '@/components/ui';
 import { stepRoutes, useStartAt } from '@/lib/navigation';
-import { allStepsDone, nextStep, photoCount, stepOrder, workSummary, type StepId } from '@/state/driver';
+import { allStepsDone, nextStep, photoCount, stepDone, stepOrder, workSummary, type StepId } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors, type } from '@/theme';
 
@@ -23,7 +23,7 @@ export default function Verify() {
   const { state, dispatch } = useDriver();
   const ready = allStepsDone(state);
   const next = nextStep(state);
-  const started = stepOrder.some((id) => state.steps[id]);
+  const started = stepOrder.some((id) => stepDone(state, id));
 
   const summary: Record<StepId, string> = {
     details: state.details.fullName,
@@ -55,19 +55,19 @@ export default function Verify() {
       <Txt color={colors.muted}>
         {ready
           ? 'Check anything you want to change, then send it to our team.'
-          : 'Five short steps. You can stop and come back at any time.'}
+          : 'Five parts, one question at a time. You can stop and come back whenever you like.'}
       </Txt>
       <View
         style={{ flexDirection: 'row', gap: 8 }}
         accessible
-        accessibilityLabel={`${stepOrder.filter((id) => state.steps[id]).length} of 5 steps done`}>
+        accessibilityLabel={`${stepOrder.filter((id) => stepDone(state, id)).length} of 5 steps done`}>
         {stepOrder.map((id) => (
-          <View key={id} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: state.steps[id] ? colors.brand : colors.line }} />
+          <View key={id} style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: stepDone(state, id) ? colors.brand : colors.line }} />
         ))}
       </View>
       <Gap />
       {stepOrder.map((id, index) => {
-        const done = state.steps[id];
+        const done = stepDone(state, id);
         const note = done ? summary[id] : steps[id].note;
         return (
           <ListRow key={id} onPress={() => router.push(stepRoutes[id])} label={`${steps[id].title}, ${note}${done ? ', done' : ''}`}>

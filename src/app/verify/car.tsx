@@ -1,0 +1,86 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Image, StyleSheet, View } from 'react-native';
+
+import { Screen } from '@/components/screen';
+import { Button, Field, Question, Txt } from '@/components/ui';
+import { digits, isYear } from '@/state/driver';
+import { useDriver } from '@/state/provider';
+import { colors, radius } from '@/theme';
+
+export default function Car() {
+  const router = useRouter();
+  const { state, dispatch } = useDriver();
+  const [model, setModel] = useState(state.vehicle.model);
+  const [year, setYear] = useState(state.vehicle.year);
+  const [colour, setColour] = useState(state.vehicle.colour);
+
+  const modelOk = model.trim().length > 1;
+  const yearOk = isYear(year);
+  const colourOk = colour.trim().length > 1;
+
+  const save = () => {
+    dispatch({ type: 'setVehicle', vehicle: { model: model.trim(), year, colour: colour.trim() } });
+    router.push('/verify/room');
+  };
+
+  return (
+    <Screen
+      title="Your vehicle"
+      progress={[2, 3]}
+      footer={<Button title="Save and continue" disabled={!modelOk || !yearOk || !colourOk} onPress={save} />}>
+      <Question title="What car do you drive?" />
+      <View style={s.preview}>
+        <Image
+          source={require('@/assets/images/sample/car.webp')}
+          style={{ width: '100%', height: '100%' }}
+          resizeMode="cover"
+          accessibilityLabel="Sample picture of a silver car"
+        />
+        <View style={s.plate}>
+          <Txt variant="code">{state.vehicle.plate}</Txt>
+        </View>
+      </View>
+      <Field
+        label="Make and model"
+        value={model}
+        onChangeText={setModel}
+        error={modelOk ? undefined : 'Enter the make and model'}
+      />
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <Field
+          label="Year made"
+          value={year}
+          onChangeText={(text) => setYear(digits(text).slice(0, 4))}
+          error={yearOk ? undefined : 'Enter a year, such as 2016'}
+          keyboardType="number-pad"
+          style={{ flex: 1 }}
+        />
+        <Field
+          label="Colour"
+          value={colour}
+          onChangeText={setColour}
+          error={colourOk ? undefined : 'Enter the colour'}
+          style={{ flex: 1 }}
+        />
+      </View>
+    </Screen>
+  );
+}
+
+const s = StyleSheet.create({
+  preview: { aspectRatio: 358 / 172, borderRadius: radius.card, overflow: 'hidden', backgroundColor: colors.fill },
+  plate: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    height: 40,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.ink,
+    borderRadius: radius.control,
+    backgroundColor: colors.white,
+  },
+});

@@ -15,6 +15,8 @@ type Props = {
   title?: string;
   /** Pinned under the scrolling content. */
   footer?: ReactNode;
+  /** How far through a set of screens this one is: [2, 3] is the second of three. */
+  progress?: [step: number, total: number];
   background?: string;
   /** Light text on a dark background. */
   dark?: boolean;
@@ -30,6 +32,7 @@ export function Screen({
   children,
   title,
   footer,
+  progress,
   background = colors.white,
   dark,
   gap = 12,
@@ -53,6 +56,7 @@ export function Screen({
         style={{ flex: 1 }}
         contentContainerStyle={[s.content, { gap, paddingTop: top }]}
         keyboardShouldPersistTaps="handled">
+        {progress && <Progress step={progress[0]} total={progress[1]} />}
         {children}
       </ScrollView>
       {footer ? (
@@ -61,6 +65,16 @@ export function Screen({
         !tab && <View style={{ height: insets.bottom }} />
       )}
     </KeyboardAvoidingView>
+  );
+}
+
+function Progress({ step, total }: { step: number; total: number }) {
+  return (
+    <View style={{ flexDirection: 'row', gap: 6 }} accessible accessibilityLabel={`Step ${step} of ${total}`}>
+      {Array.from({ length: total }, (_, i) => (
+        <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < step ? colors.brand : colors.line }} />
+      ))}
+    </View>
   );
 }
 

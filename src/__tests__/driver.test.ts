@@ -23,20 +23,23 @@ const times = (n: number, action: Action) => Array.from({ length: n }, () => act
 const finished = run(
   newDriver,
   { type: 'signIn' },
-  { type: 'saveDetails', details: newDriver.details },
-  { type: 'setLicence', side: 'back', added: true },
+  { type: 'finishStep', step: 'details' },
+  { type: 'addLicence', side: 'front', uri: null },
+  { type: 'addLicence', side: 'back', uri: null },
   { type: 'setNin', nin: '12345678901' },
-  { type: 'takeSelfie' },
-  { type: 'saveVehicle', vehicle: newDriver.vehicle },
+  { type: 'addSelfie', uri: null },
+  { type: 'finishStep', step: 'identity' },
+  { type: 'addPhoto', target: 'front', uri: null },
+  { type: 'addPhoto', target: 'back', uri: null },
   { type: 'addPhoto', target: 'left', uri: null },
   { type: 'addPhoto', target: 'right', uri: null },
   { type: 'addPhoto', target: 'interior', uri: null },
-  { type: 'savePhotos' },
+  { type: 'finishStep', step: 'vehicle' },
   { type: 'uploadDoc', id: 'roadworthiness' },
   { type: 'uploadDoc', id: 'ownership' },
   ...times(5, { type: 'uploadTick' }),
-  { type: 'saveDocuments' },
-  { type: 'saveWork', airports: ['LOS'], nearby: true },
+  { type: 'finishStep', step: 'documents' },
+  { type: 'finishStep', step: 'work' },
 );
 
 test('a new driver can finish all five steps', () => {
@@ -51,12 +54,12 @@ test('nothing can be sent until every step is done', () => {
 });
 
 test('documents are not done while one is still uploading', () => {
-  expect(run(newDriver, { type: 'saveDocuments' }).steps.documents).toBe(false);
+  expect(run(newDriver, { type: 'finishStep', step: 'documents' }).steps.documents).toBe(false);
 });
 
 test('the vehicle step needs all five photos, and extras do not count towards them', () => {
-  expect(missingViews(newDriver.photos)).toEqual(['left', 'right', 'interior']);
-  const extrasOnly = run(newDriver, ...times(3, { type: 'addPhoto', target: 'extra', uri: 'file:///boot.jpg' }), { type: 'savePhotos' });
+  expect(missingViews(newDriver.photos)).toEqual(['front', 'back', 'left', 'right', 'interior']);
+  const extrasOnly = run(newDriver, ...times(5, { type: 'addPhoto', target: 'extra', uri: 'file:///boot.jpg' }), { type: 'finishStep', step: 'vehicle' });
   expect(photoCount(extrasOnly.photos)).toBe(5);
   expect(extrasOnly.steps.vehicle).toBe(false);
   expect(finished.steps.vehicle).toBe(true);
@@ -71,8 +74,25 @@ test('retaking a photo replaces it instead of adding another', () => {
   expect(again.photos.views.front).toEqual({ uri: 'file:///front.jpg' });
 });
 
-test('removing the licence photo reopens the identity step', () => {
-  expect(run(finished, { type: 'setLicence', side: 'front', added: false }).steps.identity).toBe(false);
+test('the identity step needs both sides of the licence, a full NIN and a selfie', () => {
+  const finish: Action = { type: 'finishStep', step: 'identity' };
+  const ready = { ...newDriver, licence: finished.licence, nin: finished.nin, selfie: finished.selfie };
+  expect(run(ready, finish).steps.identity).toBe(true);
+  expect(run({ ...ready, licence: { front: { uri: null }, back: null } }, finish).steps.identity).toBe(false);
+  expect(run({ ...ready, nin: '1234567890' }, finish).steps.identity).toBe(false);
+  expect(run({ ...ready, selfie: null }, finish).steps.identity).toBe(false);
+});
+
+test('a driver with no permit has to be findable nearby', () => {
+  const finish: Action = { type: 'finishStep', step: 'work' };
+  const hidden = run(newDriver, { type: 'setNearby', nearby: false });
+  expect(run(hidden, finish).steps.work).toBe(false);
+  const permitted = run({ ...hidden, permits: existingDriver.permits }, finish);
+  expect(permitted.steps.work).toBe(true);
+  // Turning nearby off after the step was finished opens it again.
+  const changed = run(finished, { type: 'setNearby', nearby: false });
+  expect(nextStep(changed)).toBe('work');
+  expect(run(changed, { type: 'sendForChecking' }).stage).toBe('signup');
 });
 
 test('the review turns down one document, and replacing it verifies the driver', () => {
@@ -91,7 +111,7 @@ test('a driver is only listed at an airport with an approved permit', () => {
   // A verified driver adding a second airport has to wait for the new permit to be checked.
   const second = run(
     existingDriver,
-    { type: 'saveWork', airports: ['LOS', 'ABV'], nearby: true },
+    { type: 'setAirports', airports: ['LOS', 'ABV'] },
     { type: 'uploadPermit', code: 'ABV' },
     ...times(5, { type: 'uploadTick' }),
   );
@@ -99,7 +119,7 @@ test('a driver is only listed at an airport with an approved permit', () => {
 });
 
 test('next step skips the ones that are done and wraps round to missed ones', () => {
-  const some = { ...newDriver, steps: { details: false, identity: true, vehicle: true, documents: true, work: true } };
+  const some = { ...finished, steps: { ...finished.steps, details: false } };
   expect(nextStep(newDriver, 'details')).toBe('identity');
   expect(nextStep(some, 'work')).toBe('details');
 });
