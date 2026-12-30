@@ -7,7 +7,7 @@ import { Screen } from '@/components/screen';
 import { Card, Notice, Txt } from '@/components/ui';
 import { services } from '@/data/labels';
 import { sampleStats } from '@/data/sample';
-import type { Service } from '@/models';
+import type { ExtraService } from '@/models';
 import { currentVehicle, workSummary } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
@@ -16,8 +16,8 @@ import { colors } from '@/theme';
 export default function Profile() {
   const { state } = useDriver();
   const { vehicle, photos } = currentVehicle(state);
-  const offers = (Object.keys(services) as Service[])
-    .filter((id) => state.services[id])
+  const offers = (Object.keys(services) as ExtraService[])
+    .filter((id) => state.services.includes(id))
     .map((id) => services[id].title)
     .join(', ');
 
@@ -46,7 +46,7 @@ export default function Profile() {
         <Fact label="Passenger seats" value={vehicle.seats} />
         <Fact label="Large bags" value={vehicle.bags} />
         <Fact label="Works at" value={workSummary(state)} />
-        {!!offers && <Fact label="Also offers" value={offers} />}
+        {!!offers && <Fact label="Also offers" value={`${offers} in ${state.city}`} />}
       </Card>
       <PhotoStrip photos={photos} />
       <Notice icon="shield">Passengers never see your NIN, licence or vehicle documents.</Notice>

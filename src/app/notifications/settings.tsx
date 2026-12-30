@@ -30,7 +30,7 @@ export default function NotificationSettings() {
       <Txt variant="title">What should we send you?</Txt>
       {row('New reviews', 'When a passenger reviews you', preferences.notifications.newReviews, (on) => dispatch({ type: 'setNewReviews', on }))}
       <Txt variant="small" color={colors.muted}>
-        We always tell you about your documents, your plan and your reports.
+        We always tell you about your documents, your subscription and your reports.
       </Txt>
       <Gap />
       <Txt variant="heading">How should we send it?</Txt>

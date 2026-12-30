@@ -1,6 +1,6 @@
 import { createContext, use, useEffect, useReducer, type Dispatch, type ReactNode } from 'react';
 
-import { newDriver } from '@/data/sample';
+import { newDriver, sampleSubscription } from '@/data/sample';
 import { useDriverLocation } from '@/lib/location';
 import { isUploading, reducer, sharesLocation, type Action, type DriverState } from '@/state/driver';
 
@@ -32,6 +32,14 @@ export function DriverProvider({ children }: { children: ReactNode }) {
     const timer = setInterval(() => dispatch({ type: 'approveVehicle' }), 6000);
     return () => clearInterval(timer);
   }, [waiting]);
+
+  // Stand-in for paying with Paystack outside the app: a verified driver's subscription starts by itself.
+  const unpaid = state.stage === 'verified' && !state.subscription;
+  useEffect(() => {
+    if (!unpaid) return;
+    const timer = setTimeout(() => dispatch({ type: 'setSubscription', subscription: sampleSubscription }), 15_000);
+    return () => clearTimeout(timer);
+  }, [unpaid]);
 
   const location = useDriverLocation(sharesLocation(state));
 

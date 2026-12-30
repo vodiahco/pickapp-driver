@@ -6,26 +6,18 @@
 /** A phone that is logged in to the driver's account. */
 export type UserDevice = { installId: string; name: string; lastSeen: string };
 
-export type NotificationType = 'newReview' | 'documentApproved' | 'documentExpiring' | 'subscriptionEnding' | 'paymentFailed' | 'reportClosed';
+export type NotificationType = 'newReview' | 'documentApproved' | 'documentExpiring' | 'subscriptionEnding' | 'subscriptionActive' | 'paymentFailed' | 'reportClosed';
 export type UserNotification = { id: string; type: NotificationType; title: string; body: string; when: string; read: boolean };
 
 export type Channel = 'push' | 'whatsapp' | 'email';
 export type UserPreference = { notifications: { newReviews: boolean }; channels: Record<Channel, boolean> };
 
-export type SubscriptionPlan = {
-  code: string;
-  name: string;
-  interval: 'week' | 'month' | 'year';
-  /** null until the price is decided. */
-  priceNaira: number | null;
-  /** null until the length of the free trial is decided. */
-  trialDays: number | null;
-  features: string[];
-};
+/** Paid with Paystack on a PickApp web page, never in the app. The app only shows its status. */
 export type UserSubscription = {
+  /** The plan's name, such as "Monthly". */
   plan: string;
   status: 'trialing' | 'active' | 'pastDue' | 'cancelled' | 'expired';
-  /** Shown as it is, such as "14 Jan 2027". null while there is no end date yet. */
+  /** Shown as it is, such as "14 Jan 2027". null while there is no end date. */
   currentPeriodEnd: string | null;
   /** The driver stays listed until the period ends, then it stops. */
   cancelAtPeriodEnd: boolean;
@@ -60,8 +52,9 @@ export type DriverVehicle = {
   docs: Record<DocId, Doc>;
 };
 
-/** Extra things a driver can offer, next to airport pickups and calls from people nearby. */
-export type Service = 'carHire' | 'privateDriver';
+/** What a driver offers. Everyone does rides; the other two are extras that passengers find by city. */
+export type Service = 'rides' | ExtraService;
+export type ExtraService = 'carHire' | 'privateDriver';
 
 /** Where the driver is now. Only the latest one is kept. */
 export type DriverLocation = { latitude: number; longitude: number; accuracyMetres: number | null; recordedAt: Date };
@@ -72,7 +65,7 @@ export type Call = { id: string; passenger: string; day: string; time: string; a
 export type Review = { id: string; name: string; when: string; stars: number; text: string };
 
 export type PassengerReason = 'abuse' | 'unsafe' | 'didNotPay' | 'noShow' | 'prankCalls' | 'other';
-export type ReviewReason = 'abuse' | 'untrue' | 'privateDetails' | 'spam' | 'other';
+export type ReviewReason = 'abuse' | 'untrue' | 'privateDetails' | 'scam' | 'other';
 export type Report =
   | { about: 'passenger'; call: string; reason: PassengerReason; text: string; photos: string[] }
   | { about: 'review'; review: string; reason: ReviewReason };

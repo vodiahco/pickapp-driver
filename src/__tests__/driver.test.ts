@@ -1,4 +1,5 @@
-import { existingDriver, newDriver } from '@/data/sample';
+import { existingDriver, newDriver, sampleSubscription } from '@/data/sample';
+import type { UserSubscription } from '@/models';
 import {
   allStepsDone,
   formatPhone,
@@ -142,18 +143,20 @@ test('Nigerian phone numbers, NINs and plates', () => {
   expect(isPlate('AB-1234DE')).toBe(false);
 });
 
-test('a verified driver needs a plan before passengers can find them', () => {
+test('a verified driver needs a live subscription before passengers can find them', () => {
   const verified = run(finished, { type: 'sendForChecking' }, ...times(5, { type: 'reviewTick' }), { type: 'replaceRejected' });
   expect(isListable(verified)).toBe(false);
   expect(run(verified, { type: 'setAvailable', available: true }).available).toBe(false);
 
-  const subscribed = run(verified, { type: 'startSubscription', plan: 'driver-monthly' }, { type: 'setAvailable', available: true });
-  expect(subscribed.available).toBe(true);
+  const paid = run(verified, { type: 'setSubscription', subscription: sampleSubscription }, { type: 'setAvailable', available: true });
+  expect(paid.available).toBe(true);
+  expect(unreadCount(paid)).toBe(unreadCount(verified) + 1);
 
-  // Cancelling keeps the driver listed until the time runs out.
-  const cancelled = run(subscribed, { type: 'setCancelAtPeriodEnd', cancel: true });
-  expect(hasLivePlan(cancelled)).toBe(true);
-  expect(hasLivePlan({ subscription: { ...cancelled.subscription!, status: 'expired' } })).toBe(false);
+  // A driver stays listed while a failed payment is retried, and until a cancelled subscription ends.
+  const listed = (change: Partial<UserSubscription>) => hasLivePlan({ subscription: { ...sampleSubscription, ...change } });
+  expect(listed({ status: 'pastDue' })).toBe(true);
+  expect(listed({ cancelAtPeriodEnd: true })).toBe(true);
+  expect(listed({ status: 'expired' })).toBe(false);
 });
 
 test('the location is only used while passengers can find the driver nearby', () => {
@@ -189,6 +192,14 @@ test('a second vehicle has to be complete and approved before it can be used', (
   const approved = run(checking, { type: 'approveVehicle' });
   expect(unreadCount(approved)).toBe(unreadCount(existingDriver) + 1);
   expect(run(approved, { type: 'useVehicle', id }).currentVehicle).toBe(id);
+});
+
+test('car hire and private driving need a city', () => {
+  const extra = run(finished, { type: 'setService', service: 'carHire', on: true });
+  expect(extra.services).toEqual(['rides', 'carHire']);
+  expect(nextStep(extra)).toBe('work');
+  expect(nextStep(run(extra, { type: 'setCity', city: 'Lagos' }))).toBeUndefined();
+  expect(run(extra, { type: 'setService', service: 'carHire', on: false }).services).toEqual(['rides']);
 });
 
 test('the vehicle in use cannot be removed', () => {
