@@ -5,7 +5,6 @@ import { DocumentRow, UploadRow } from '@/components/rows';
 import { Screen } from '@/components/screen';
 import { Card, Gap, Lines, Tile, Txt } from '@/components/ui';
 import { airports } from '@/data/sample';
-import { photosRoute } from '@/lib/navigation';
 import { photoCount, type Doc, type DocId } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
@@ -82,7 +81,7 @@ export default function Documents() {
         note={`${photoCount(state.photos)} photos`}
         tone="good"
         end="check"
-        onPress={() => router.push(photosRoute)}
+        onPress={() => router.push('/verify/photos')}
       />
     </Screen>
   );

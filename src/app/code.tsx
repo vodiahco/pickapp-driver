@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { NumberPad } from '@/components/number-pad';
 import { Screen } from '@/components/screen';
-import { Button, Gap, Txt } from '@/components/ui';
+import { Button, Gap, Question, Txt } from '@/components/ui';
 import { existingDriver } from '@/data/sample';
 import { useStartAt } from '@/lib/navigation';
 import { openWhatsApp } from '@/lib/whatsapp';
@@ -16,6 +16,7 @@ const LENGTH = 6;
 
 export default function Code() {
   const { account } = useLocalSearchParams<{ account?: string }>();
+  const existing = account === 'existing';
   const startAt = useStartAt();
   const { state, dispatch } = useDriver();
   const [code, setCode] = useState('');
@@ -31,7 +32,7 @@ export default function Code() {
     setCode(next);
     if (next.length < LENGTH) return;
     // Sample version: every code is accepted. The real check belongs on the server.
-    if (account === 'existing') {
+    if (existing) {
       dispatch({ type: 'load', state: { ...existingDriver, phone: state.phone } });
       startAt('/home');
     } else {
@@ -42,10 +43,8 @@ export default function Code() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen open title="">
-        <Txt variant="title">Enter the 6-digit code</Txt>
-        <Txt color={colors.muted}>Sent on WhatsApp to +234 {formatPhone(state.phone)}.</Txt>
-        <Gap />
+      <Screen open title="" progress={existing ? undefined : [2, 2]}>
+        <Question title="Enter the 6-digit code">Sent on WhatsApp to +234 {formatPhone(state.phone)}.</Question>
         <View style={{ flexDirection: 'row', gap: 8 }} accessible accessibilityLabel={`Code, ${code.length} of ${LENGTH} digits entered`}>
           {Array.from({ length: LENGTH }, (_, i) => (
             <View key={i} style={[s.digit, i === code.length && s.active]}>

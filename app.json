@@ -36,8 +36,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "PickApp uses the photos you choose for your driver profile and your vehicle.",
-          "cameraPermission": "PickApp uses the camera to take photos of your vehicle.",
+          "photosPermission": "PickApp uses the photos you choose for your driver profile, your licence and your vehicle.",
+          "cameraPermission": "PickApp uses the camera to take photos of your licence, your face and your vehicle.",
           "microphonePermission": false
         }
       ]

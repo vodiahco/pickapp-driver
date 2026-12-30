@@ -1,53 +1,31 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Avatar } from '@/components/art';
-import { Screen } from '@/components/screen';
-import { Gap, Txt } from '@/components/ui';
-import { useContinue } from '@/lib/navigation';
+import { CameraScreen } from '@/components/camera-screen';
+import { useFinishStep } from '@/lib/navigation';
 import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
 
 export default function Selfie() {
   const { state, dispatch } = useDriver();
-  const goOn = useContinue('identity');
-
-  const take = () => {
-    dispatch({ type: 'takeSelfie' });
-    goOn();
-  };
+  const finish = useFinishStep('identity');
 
   return (
-    <Screen
+    <CameraScreen
       title="Identity check"
-      background={colors.ink}
-      dark
-      gap={16}
-      top={16}
-      footer={
-        <View style={{ alignItems: 'center', paddingBottom: 22 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Take selfie"
-            onPress={take}
-            style={({ pressed }) => [s.shutter, pressed && { backgroundColor: colors.brandSoft }]}
-          />
-        </View>
-      }>
-      <Txt variant="title" color={colors.white} center>
-        Fit your face in the frame
-      </Txt>
-      <Txt color={colors.mutedOnInk} center style={{ paddingHorizontal: 8 }}>
-        We compare this with your licence photo. Passengers never see it.
-      </Txt>
-      <Gap size={8} />
+      heading="Fit your face in the frame"
+      hint="We compare this with your licence photo. Passengers never see it."
+      caption="Step 4 of 4. Hold still"
+      selfie
+      onPhoto={(uri) => {
+        dispatch({ type: 'addSelfie', uri });
+        finish();
+      }}
+      onKeep={state.selfie ? finish : undefined}>
       <View style={s.guide}>
-        {/* TODO: replace the picture with the front camera. */}
-        <Avatar size={240} uri={state.photoUri} />
+        <Avatar size={240} uri={state.selfie?.uri} />
       </View>
-      <Txt variant="heading" accessibilityRole="text" color={colors.white} center>
-        Hold still
-      </Txt>
-    </Screen>
+    </CameraScreen>
   );
 }
 
@@ -56,6 +34,7 @@ const s = StyleSheet.create({
     alignSelf: 'center',
     width: 250,
     height: 320,
+    marginTop: 24,
     borderRadius: 125,
     borderWidth: 4,
     borderColor: colors.brand,
@@ -64,5 +43,4 @@ const s = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
   },
-  shutter: { width: 76, height: 76, borderRadius: 38, borderWidth: 6, borderColor: colors.brand, backgroundColor: colors.white },
 });

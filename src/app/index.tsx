@@ -30,13 +30,8 @@ export default function Welcome() {
         <Txt variant="display">Drive with PickApp</Txt>
         <Txt color={colors.muted}>Passengers call you on WhatsApp. You agree the fare and keep all of it.</Txt>
         <Gap />
-        <Button title="Sign up with WhatsApp" whatsapp onPress={() => router.push('/phone')} style={s.button} />
-        <Button
-          title="I already have an account"
-          variant="secondary"
-          style={s.button}
-          onPress={() => router.push({ pathname: '/phone', params: { account: 'existing' } })}
-        />
+        <Button title="Sign up" onPress={() => router.push('/signup')} style={s.button} />
+        <Button title="Log in" variant="secondary" onPress={() => router.push('/login')} style={s.button} />
       </View>
     </ScrollView>
   );

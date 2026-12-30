@@ -23,9 +23,7 @@ const samples: Record<PhotoView | 'extra', ImageSourcePropType> = {
   extra: require('@/assets/images/sample/boot.webp'),
 };
 
-export const samplePhoto = (view: string) => samples[view as PhotoView] ?? samples.extra;
-
-const source = (photo: Photo, view: string) => (photo.uri ? { uri: photo.uri } : samplePhoto(view));
+const source = (photo: Photo, view: string) => (photo.uri ? { uri: photo.uri } : (samples[view as PhotoView] ?? samples.extra));
 
 /** One square of the photo grid: a photo with a retake link, or an empty space to fill. */
 export function PhotoCell({
