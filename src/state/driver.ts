@@ -1,50 +1,37 @@
 /** Driver state and the rules around it. No React in here, so it is easy to test. */
 import { airports } from '@/data/sample';
+import type {
+  Call,
+  Channel,
+  Doc,
+  DocId,
+  DriverVehicle,
+  Photo,
+  PhotoView,
+  Relationship,
+  Report,
+  Service,
+  UserDevice,
+  UserNotification,
+  UserPreference,
+  UserSubscription,
+  Vehicle,
+  VehiclePhotos,
+} from '@/models';
 
 export type StepId = 'details' | 'identity' | 'vehicle' | 'documents' | 'work';
 export const stepOrder: StepId[] = ['details', 'identity', 'vehicle', 'documents', 'work'];
 
-export type DocId = 'vehicleLicence' | 'insurance' | 'roadworthiness' | 'ownership';
 export const docOrder: DocId[] = ['vehicleLicence', 'insurance', 'roadworthiness', 'ownership'];
-export type Doc = {
-  status: 'missing' | 'uploading' | 'added';
-  file?: string;
-  progress?: number;
-  /** Set when a verified driver replaces a document and it has to be checked again. */
-  checking?: boolean;
-};
 
-export type PhotoView = 'front' | 'back' | 'left' | 'right' | 'interior';
-/** The five photos every driver has to add. */
+/** The five photos every vehicle needs. */
 export const photoViews: PhotoView[] = ['front', 'back', 'left', 'right', 'interior'];
-
-/** `uri` is null for the sample pictures that come with the app. */
-export type Photo = { uri: string | null };
-export type ExtraPhoto = Photo & { id: string; label: string };
 export type LicenceSide = 'front' | 'back';
-export type VehiclePhotos = { views: Record<PhotoView, Photo | null>; extras: ExtraPhoto[] };
 
 export type ReviewId = 'licence' | 'selfie' | 'vehicleLicence' | 'insurance' | 'roadworthiness';
 export type ReviewStatus = 'checking' | 'approved' | 'rejected';
 
-export type Pickup = {
-  id: string;
-  passenger: string;
-  phone: string;
-  day: string;
-  shortDay: string;
-  time: string;
-  trip: string;
-  timeNote: string;
-  meetAt: string;
-  goingTo: string;
-  fare: string;
-  toAirport: boolean;
-  confirmed: boolean;
-};
-
 export type Details = { fullName: string; displayName: string; email: string };
-export type Vehicle = { plate: string; year: string; model: string; colour: string; seats: string; bags: string };
 
 export type DriverState = {
   signedIn: boolean;
@@ -57,17 +44,27 @@ export type DriverState = {
   licence: Record<LicenceSide, Photo | null>;
   nin: string;
   selfie: Photo | null;
-  vehicle: Vehicle;
-  photos: VehiclePhotos;
-  docs: Record<DocId, Doc>;
+  vehicles: DriverVehicle[];
+  /** The vehicle passengers see. */
+  currentVehicle: string;
+  /** The vehicle the vehicle screens are working on. */
+  openVehicle: string;
   /** FAAN permits by airport code. */
   permits: Record<string, Doc>;
   airports: string[];
   nearby: boolean;
+  services: Record<Service, boolean>;
   steps: Record<StepId, boolean>;
   review: Record<ReviewId, ReviewStatus>;
   available: boolean;
-  pickups: Pickup[];
+  /** null until the driver chooses a plan. */
+  subscription: UserSubscription | null;
+  calls: Call[];
+  reports: Report[];
+  notifications: UserNotification[];
+  preferences: UserPreference;
+  /** Other phones logged in to this account. */
+  otherDevices: UserDevice[];
 };
 
 export type Action =
@@ -80,20 +77,36 @@ export type Action =
   | { type: 'setNin'; nin: string }
   | { type: 'addSelfie'; uri: string | null }
   | { type: 'setVehicle'; vehicle: Partial<Vehicle> }
+  | { type: 'setRelationship'; relationship: Relationship }
+  | { type: 'addVehicle' }
+  | { type: 'openVehicle'; id: string }
+  | { type: 'useVehicle'; id: string }
+  | { type: 'removeVehicle'; id: string }
+  | { type: 'submitVehicle' }
+  | { type: 'approveVehicle' }
   /** `target` is one of the five views, the id of an extra photo to replace, or 'extra' for a new one. */
   | { type: 'addPhoto'; target: string; uri: string | null }
-  | { type: 'uploadDoc'; id: DocId }
+  /** For the open vehicle, unless another one is named. */
+  | { type: 'uploadDoc'; id: DocId; vehicle?: string }
   | { type: 'uploadPermit'; code: string }
   | { type: 'uploadTick' }
   | { type: 'setAirports'; airports: string[] }
   | { type: 'setNearby'; nearby: boolean }
+  | { type: 'setService'; service: Service; on: boolean }
   /** Sent from the last screen of a step. It only counts if everything in the step is filled in. */
   | { type: 'finishStep'; step: StepId }
   | { type: 'sendForChecking' }
   | { type: 'reviewTick' }
   | { type: 'replaceRejected' }
   | { type: 'setAvailable'; available: boolean }
-  | { type: 'confirmPickup'; id: string };
+  | { type: 'startSubscription'; plan: string }
+  | { type: 'setCancelAtPeriodEnd'; cancel: boolean }
+  | { type: 'sendReport'; report: Report }
+  | { type: 'readNotification'; id: string }
+  | { type: 'readAllNotifications' }
+  | { type: 'setNewReviews'; on: boolean }
+  | { type: 'setChannel'; channel: Channel; on: boolean }
+  | { type: 'removeDevice'; installId: string };
 
 const docFiles: Record<DocId, string> = {
   vehicleLicence: 'vehicle-licence.pdf',
@@ -133,17 +146,48 @@ export function reducer(state: DriverState, action: Action): DriverState {
     case 'addSelfie':
       return { ...state, selfie: { uri: action.uri } };
     case 'setVehicle':
-      return { ...state, vehicle: { ...state.vehicle, ...action.vehicle } };
-    case 'addPhoto':
-      return { ...state, photos: addPhoto(state.photos, action.target, action.uri) };
-    case 'uploadDoc':
-      return {
-        ...state,
-        docs: {
-          ...state.docs,
-          [action.id]: { status: 'uploading', progress: 0, file: docFiles[action.id], checking: state.stage === 'verified' },
-        },
+      return changeVehicle(state, state.openVehicle, (v) => ({ ...v, vehicle: { ...v.vehicle, ...action.vehicle } }));
+    case 'setRelationship':
+      return changeVehicle(state, state.openVehicle, (v) => ({ ...v, relationship: action.relationship }));
+    case 'addVehicle': {
+      const id = `vehicle-${Math.max(0, ...state.vehicles.map((v) => Number(v.id.split('-')[1]))) + 1}`;
+      return { ...state, vehicles: [...state.vehicles, { ...emptyVehicle, id }], openVehicle: id };
+    }
+    case 'openVehicle':
+      return state.vehicles.some((v) => v.id === action.id) ? { ...state, openVehicle: action.id } : state;
+    case 'useVehicle':
+      return state.vehicles.some((v) => v.id === action.id && v.status === 'approved') ? { ...state, currentVehicle: action.id } : state;
+    case 'removeVehicle':
+      if (action.id === state.currentVehicle) return state;
+      return { ...state, vehicles: state.vehicles.filter((v) => v.id !== action.id), openVehicle: state.currentVehicle };
+    case 'submitVehicle':
+      return changeVehicle(state, state.openVehicle, (v) => (v.status === 'adding' && vehicleComplete(v) ? { ...v, status: 'checking' } : v));
+    case 'approveVehicle': {
+      const waiting = state.vehicles.find((v) => v.status === 'checking');
+      if (state.stage !== 'verified' || !waiting) return state;
+      const note: UserNotification = {
+        id: `approved-${waiting.id}`,
+        type: 'documentApproved',
+        title: `Your ${waiting.vehicle.model} is approved`,
+        body: 'Choose it in Vehicles when you want to drive it.',
+        when: 'Just now',
+        read: false,
       };
+      return {
+        ...changeVehicle(state, waiting.id, (v) => ({ ...v, status: 'approved' })),
+        notifications: [note, ...state.notifications],
+      };
+    }
+    case 'addPhoto':
+      return changeVehicle(state, state.openVehicle, (v) => ({ ...v, photos: addPhoto(v.photos, action.target, action.uri) }));
+    case 'uploadDoc':
+      return changeVehicle(state, action.vehicle ?? state.openVehicle, (v) => ({
+        ...v,
+        docs: {
+          ...v.docs,
+          [action.id]: { status: 'uploading', progress: 0, file: docFiles[action.id], checking: v.status === 'approved' },
+        },
+      }));
     case 'uploadPermit':
       return {
         ...state,
@@ -158,11 +202,17 @@ export function reducer(state: DriverState, action: Action): DriverState {
         },
       };
     case 'uploadTick':
-      return { ...state, docs: mapValues(state.docs, tick), permits: mapValues(state.permits, tick) };
+      return {
+        ...state,
+        vehicles: state.vehicles.map((v) => ({ ...v, docs: mapValues(v.docs, tick) })),
+        permits: mapValues(state.permits, tick),
+      };
     case 'setAirports':
       return { ...state, airports: action.airports };
     case 'setNearby':
       return { ...state, nearby: action.nearby };
+    case 'setService':
+      return { ...state, services: { ...state.services, [action.service]: action.on } };
     case 'finishStep':
       return { ...state, steps: { ...state.steps, [action.step]: stepComplete(state, action.step) } };
     case 'sendForChecking':
@@ -176,13 +226,91 @@ export function reducer(state: DriverState, action: Action): DriverState {
     }
     case 'replaceRejected':
       if (state.stage !== 'fix') return state;
-      return { ...state, stage: 'verified', available: true, review: mapValues(state.review, () => 'approved') };
+      return {
+        ...changeVehicle(state, state.currentVehicle, (v) => ({ ...v, status: 'approved' })),
+        stage: 'verified',
+        review: mapValues(state.review, () => 'approved'),
+      };
     case 'setAvailable':
-      return { ...state, available: action.available };
-    case 'confirmPickup':
-      return { ...state, pickups: state.pickups.map((p) => (p.id === action.id ? { ...p, confirmed: true } : p)) };
+      return { ...state, available: action.available && isListable(state) };
+    case 'startSubscription':
+      if (hasLivePlan(state)) return state;
+      return { ...state, subscription: { plan: action.plan, status: 'trialing', currentPeriodEnd: null, cancelAtPeriodEnd: false } };
+    case 'setCancelAtPeriodEnd':
+      return state.subscription ? { ...state, subscription: { ...state.subscription, cancelAtPeriodEnd: action.cancel } } : state;
+    case 'sendReport':
+      return { ...state, reports: [...state.reports, action.report] };
+    case 'readNotification':
+      return { ...state, notifications: state.notifications.map((n) => (n.id === action.id ? { ...n, read: true } : n)) };
+    case 'readAllNotifications':
+      return { ...state, notifications: state.notifications.map((n) => ({ ...n, read: true })) };
+    case 'setNewReviews':
+      return { ...state, preferences: { ...state.preferences, notifications: { newReviews: action.on } } };
+    case 'setChannel':
+      return {
+        ...state,
+        preferences: { ...state.preferences, channels: { ...state.preferences.channels, [action.channel]: action.on } },
+      };
+    case 'removeDevice':
+      return { ...state, otherDevices: state.otherDevices.filter((d) => d.installId !== action.installId) };
   }
 }
+
+const emptyVehicle: Omit<DriverVehicle, 'id'> = {
+  status: 'adding',
+  relationship: null,
+  vehicle: { plate: '', year: '', model: '', colour: '', seats: '4', bags: '3' },
+  photos: { views: { front: null, back: null, left: null, right: null, interior: null }, extras: [] },
+  docs: {
+    vehicleLicence: { status: 'missing' },
+    insurance: { status: 'missing' },
+    roadworthiness: { status: 'missing' },
+    ownership: { status: 'missing' },
+  },
+};
+
+const changeVehicle = (state: DriverState, id: string, change: (vehicle: DriverVehicle) => DriverVehicle): DriverState => ({
+  ...state,
+  vehicles: state.vehicles.map((v) => (v.id === id ? change(v) : v)),
+});
+
+const findVehicle = ({ vehicles }: Pick<DriverState, 'vehicles'>, id: string) => vehicles.find((v) => v.id === id) ?? vehicles[0];
+
+/** The vehicle passengers see. */
+export const currentVehicle = (state: Pick<DriverState, 'vehicles' | 'currentVehicle'>) => findVehicle(state, state.currentVehicle);
+
+/** The vehicle being filled in or changed. */
+export const openVehicle = (state: Pick<DriverState, 'vehicles' | 'openVehicle'>) => findVehicle(state, state.openVehicle);
+
+const carComplete = ({ vehicle, photos, relationship }: DriverVehicle) =>
+  isPlate(vehicle.plate) && isYear(vehicle.year) && !!vehicle.model && !!vehicle.colour && !!relationship && photosComplete(photos);
+
+const docsComplete = ({ docs }: DriverVehicle) => Object.values(docs).every((doc) => doc.status === 'added');
+
+export const vehicleComplete = (v: DriverVehicle) => carComplete(v) && docsComplete(v);
+
+export const hasLivePlan = ({ subscription }: Pick<DriverState, 'subscription'>) =>
+  !!subscription && ['trialing', 'active', 'pastDue'].includes(subscription.status);
+
+/** The line about the plan on the account screen. */
+export function planSummary(state: Pick<DriverState, 'subscription'>) {
+  if (!hasLivePlan(state)) return 'No plan, so you’re not listed';
+  if (state.subscription?.cancelAtPeriodEnd) return 'Cancelled, still listed for now';
+  if (state.subscription?.status === 'pastDue') return 'Payment didn’t go through';
+  return state.subscription?.status === 'trialing' ? 'Free trial' : 'Active';
+}
+
+/** Whether passengers could find this driver once they go available. */
+export const isListable = (state: DriverState) =>
+  state.stage === 'verified' && currentVehicle(state).status === 'approved' && hasLivePlan(state);
+
+/** The location is only used while passengers can find this driver nearby. */
+export const sharesLocation = (state: DriverState) => state.signedIn && state.available && state.nearby && isListable(state);
+
+export const unreadCount = ({ notifications }: Pick<DriverState, 'notifications'>) => notifications.filter((n) => !n.read).length;
+
+/** "Lagos airport", or "Near you, Ikeja". */
+export const callPlace = ({ airport, area }: Call) => (airport ? `${airport} airport` : `Near you, ${area}`);
 
 const isView = (target: string): target is PhotoView => (photoViews as string[]).includes(target);
 
@@ -204,7 +332,7 @@ export const photoCount = (photos: VehiclePhotos) =>
   photoViews.length - missingViews(photos).length + photos.extras.length;
 
 export const isUploading = (state: DriverState) =>
-  [...Object.values(state.docs), ...Object.values(state.permits)].some((doc) => doc.status === 'uploading');
+  [...state.vehicles.flatMap((v) => Object.values(v.docs)), ...Object.values(state.permits)].some((doc) => doc.status === 'uploading');
 
 /** Without a permit a driver can only be found nearby, so one of the two is needed. */
 export const canBeFound = ({ airports: chosen, permits, nearby }: Pick<DriverState, 'airports' | 'permits' | 'nearby'>) =>
@@ -217,9 +345,9 @@ export function stepComplete(state: DriverState, step: StepId): boolean {
     case 'identity':
       return !!state.licence.front && !!state.licence.back && isNin(state.nin) && !!state.selfie;
     case 'vehicle':
-      return isPlate(state.vehicle.plate) && isYear(state.vehicle.year) && photosComplete(state.photos);
+      return carComplete(openVehicle(state));
     case 'documents':
-      return Object.values(state.docs).every((doc) => doc.status === 'added');
+      return docsComplete(openVehicle(state));
     case 'work':
       return canBeFound(state);
   }
@@ -278,3 +406,7 @@ export const isYear = (year: string, now = new Date()) =>
 export const isEmail = (email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
 export const firstName = (state: Pick<DriverState, 'details'>) => state.details.fullName.trim().split(/\s+/)[0];
+
+/** Whether the driver has already sent a report about this call or review. */
+export const isReported = ({ reports }: Pick<DriverState, 'reports'>, about: Report['about'], id: string) =>
+  reports.some((report) => report.about === about && (report.about === 'passenger' ? report.call : report.review) === id);

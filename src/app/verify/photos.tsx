@@ -5,7 +5,8 @@ import { Screen } from '@/components/screen';
 import { Button, Txt } from '@/components/ui';
 import { PhotoCell, viewLabels } from '@/components/vehicle-photos';
 import { useFinishStep } from '@/lib/navigation';
-import { missingViews, photoCount, photoViews, type Photo } from '@/state/driver';
+import type { Photo } from '@/models';
+import { missingViews, openVehicle, photoCount, photoViews } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
 
@@ -15,7 +16,7 @@ export default function VehiclePhotosScreen() {
   const router = useRouter();
   const { state } = useDriver();
   const finish = useFinishStep('vehicle');
-  const { photos } = state;
+  const { photos } = openVehicle(state);
   const missing = missingViews(photos).length;
   const next = missingViews(photos)[0];
   const needed = photoViews.length;
@@ -38,7 +39,7 @@ export default function VehiclePhotosScreen() {
             onPress={() => take(next)}
           />
         ) : (
-          <Button title="Save and continue" onPress={finish} />
+          <Button title={openVehicle(state).status === 'adding' ? 'Save and continue' : 'Done'} onPress={finish} />
         )
       }>
       <Txt variant="title">{missing ? 'Add photos of your vehicle' : `${photoCount(photos)} photos added`}</Txt>

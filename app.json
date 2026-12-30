@@ -40,6 +40,16 @@
           "cameraPermission": "PickApp uses the camera to take photos of your licence, your face and your vehicle.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "PickApp uses your location while you're available, so passengers nearby can find you.",
+          "locationAlwaysPermission": false,
+          "locationAlwaysAndWhenInUsePermission": false,
+          "motionUsagePermission": false,
+          "locationFullAccuracyPermission": false
+        }
       ]
     ],
     "experiments": {

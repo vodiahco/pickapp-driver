@@ -2,7 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image, View, type ImageSourcePropType } from 'react-native';
 
 import { CameraScreen, frame } from '@/components/camera-screen';
-import { missingViews, photoViews, type PhotoView } from '@/state/driver';
+import type { PhotoView } from '@/models';
+import { missingViews, openVehicle, photoViews } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 
 const wholeCar = 'Stand back until the whole car fits in the frame.';
@@ -40,7 +41,7 @@ export default function TakePhoto() {
   const { example, ...guide } = guides[number ? (view as PhotoView) : 'extra'];
 
   const add = (uri: string | null) => {
-    const missing = missingViews(state.photos);
+    const missing = missingViews(openVehicle(state).photos);
     // Go straight on to the next needed photo. A retake or an extra goes back to the grid.
     const others = missing.includes(view as PhotoView) ? missing.filter((other) => other !== view) : [];
     const next = others.find((other) => photoViews.indexOf(other) >= number) ?? others[0];

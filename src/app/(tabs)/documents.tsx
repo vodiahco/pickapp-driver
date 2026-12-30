@@ -5,7 +5,8 @@ import { DocumentRow, UploadRow } from '@/components/rows';
 import { Screen } from '@/components/screen';
 import { Card, Gap, Lines, Tile, Txt } from '@/components/ui';
 import { airports } from '@/data/sample';
-import { photoCount, type Doc, type DocId } from '@/state/driver';
+import type { Doc, DocId } from '@/models';
+import { currentVehicle, photoCount } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
 
@@ -20,13 +21,14 @@ const valid = {
 export default function Documents() {
   const router = useRouter();
   const { state, dispatch } = useDriver();
-  const roadworthiness = state.docs.roadworthiness;
+  const { id: vehicle, docs, photos } = currentVehicle(state);
+  const roadworthiness = docs.roadworthiness;
 
   const row = (title: string, note: string, doc: Doc, id: DocId) =>
     doc.status === 'added' && !doc.checking ? (
       <DocumentRow title={title} note={note} tone="good" end="check" />
     ) : (
-      <UploadRow title={title} hint="Photo or PDF" doc={doc} onUpload={() => dispatch({ type: 'uploadDoc', id })} />
+      <UploadRow title={title} hint="Photo or PDF" doc={doc} onUpload={() => dispatch({ type: 'uploadDoc', id, vehicle })} />
     );
 
   return (
@@ -51,13 +53,13 @@ export default function Documents() {
           note="Expires in 21 days"
           tone="bad"
           action="Upload"
-          onAction={() => dispatch({ type: 'uploadDoc', id: 'roadworthiness' })}
+          onAction={() => dispatch({ type: 'uploadDoc', id: 'roadworthiness', vehicle })}
         />
       ) : (
         row('Roadworthiness', '', roadworthiness, 'roadworthiness')
       )}
       <DocumentRow title="Driver’s licence" note={valid.licence} tone="good" end="check" />
-      {row('Insurance certificate', valid.insurance, state.docs.insurance, 'insurance')}
+      {row('Insurance certificate', valid.insurance, docs.insurance, 'insurance')}
       {airports
         .filter(({ code }) => state.airports.includes(code))
         .map(({ code, short }) => {
@@ -75,13 +77,16 @@ export default function Documents() {
             />
           );
         })}
-      {row('Vehicle licence', valid.vehicleLicence, state.docs.vehicleLicence, 'vehicleLicence')}
+      {row('Vehicle licence', valid.vehicleLicence, docs.vehicleLicence, 'vehicleLicence')}
       <DocumentRow
         title="Photos of the vehicle"
-        note={`${photoCount(state.photos)} photos`}
+        note={`${photoCount(photos)} photos`}
         tone="good"
         end="check"
-        onPress={() => router.push('/verify/photos')}
+        onPress={() => {
+          dispatch({ type: 'openVehicle', id: vehicle });
+          router.push('/verify/photos');
+        }}
       />
     </Screen>
   );

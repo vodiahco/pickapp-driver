@@ -1,13 +1,10 @@
 import { Alert, Linking, Platform } from 'react-native';
 
-/**
- * Opens a WhatsApp chat, where the driver can press call. WhatsApp only documents a link
- * that starts a call straight away (wa.me/call/…) for business numbers.
- */
-export async function openWhatsApp(number?: string, message?: string) {
+/** Opens WhatsApp, on the chat with `number` when there is one. */
+export async function openWhatsApp(number?: string) {
   const web = Platform.OS === 'web';
   const url = number
-    ? `https://wa.me/${number.replace(/\D/g, '')}${message ? `?text=${encodeURIComponent(message)}` : ''}`
+    ? `https://wa.me/${number.replace(/\D/g, '')}`
     : web
       ? 'https://web.whatsapp.com/'
       : 'whatsapp://app';

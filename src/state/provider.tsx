@@ -1,9 +1,10 @@
 import { createContext, use, useEffect, useReducer, type Dispatch, type ReactNode } from 'react';
 
 import { newDriver } from '@/data/sample';
-import { isUploading, reducer, type Action, type DriverState } from '@/state/driver';
+import { useDriverLocation } from '@/lib/location';
+import { isUploading, reducer, sharesLocation, type Action, type DriverState } from '@/state/driver';
 
-const DriverContext = createContext<{ state: DriverState; dispatch: Dispatch<Action> } | null>(null);
+const DriverContext = createContext<{ state: DriverState; dispatch: Dispatch<Action>; location: ReturnType<typeof useDriverLocation> } | null>(null);
 
 export function DriverProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, newDriver);
@@ -24,7 +25,17 @@ export function DriverProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(timer);
   }, [checking]);
 
-  return <DriverContext value={{ state, dispatch }}>{children}</DriverContext>;
+  // Stand-in for the check of a second vehicle.
+  const waiting = state.stage === 'verified' && state.vehicles.some((v) => v.status === 'checking');
+  useEffect(() => {
+    if (!waiting) return;
+    const timer = setInterval(() => dispatch({ type: 'approveVehicle' }), 6000);
+    return () => clearInterval(timer);
+  }, [waiting]);
+
+  const location = useDriverLocation(sharesLocation(state));
+
+  return <DriverContext value={{ state, dispatch, location }}>{children}</DriverContext>;
 }
 
 export function useDriver() {

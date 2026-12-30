@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { UploadRow } from '@/components/rows';
 import { Button, Txt } from '@/components/ui';
-import type { Doc } from '@/state/driver';
+import type { Doc } from '@/models';
 import { colors, radius } from '@/theme';
 
 /** One document on its own screen: how the upload is going, and the two ways to add it. */
