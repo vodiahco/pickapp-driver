@@ -4,16 +4,17 @@ import { Image, StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { Button, Field, Question, Txt } from '@/components/ui';
-import { digits, isYear } from '@/state/driver';
+import { digits, isYear, openVehicle } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors, radius } from '@/theme';
 
 export default function Car() {
   const router = useRouter();
   const { state, dispatch } = useDriver();
-  const [model, setModel] = useState(state.vehicle.model);
-  const [year, setYear] = useState(state.vehicle.year);
-  const [colour, setColour] = useState(state.vehicle.colour);
+  const { vehicle, status } = openVehicle(state);
+  const [model, setModel] = useState(vehicle.model);
+  const [year, setYear] = useState(vehicle.year);
+  const [colour, setColour] = useState(vehicle.colour);
 
   const modelOk = model.trim().length > 1;
   const yearOk = isYear(year);
@@ -27,7 +28,7 @@ export default function Car() {
   return (
     <Screen
       title="Your vehicle"
-      progress={[2, 3]}
+      progress={status === 'adding' ? [2, 4] : undefined}
       footer={<Button title="Save and continue" disabled={!modelOk || !yearOk || !colourOk} onPress={save} />}>
       <Question title="What car do you drive?" />
       <View style={s.preview}>
@@ -38,7 +39,7 @@ export default function Car() {
           accessibilityLabel="Sample picture of a silver car"
         />
         <View style={s.plate}>
-          <Txt variant="code">{state.vehicle.plate}</Txt>
+          <Txt variant="code">{vehicle.plate}</Txt>
         </View>
       </View>
       <Field

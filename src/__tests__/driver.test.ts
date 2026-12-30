@@ -7,11 +7,18 @@ import {
   isPhone,
   isPlate,
   isUploading,
+  hasLivePlan,
+  isListable,
+  isReported,
   listedAirports,
   missingViews,
   nextStep,
+  openVehicle,
   photoCount,
   reducer,
+  sharesLocation,
+  unreadCount,
+  vehicleComplete,
   workSummary,
   type Action,
   type DriverState,
@@ -58,20 +65,20 @@ test('documents are not done while one is still uploading', () => {
 });
 
 test('the vehicle step needs all five photos, and extras do not count towards them', () => {
-  expect(missingViews(newDriver.photos)).toEqual(['front', 'back', 'left', 'right', 'interior']);
+  expect(missingViews(openVehicle(newDriver).photos)).toEqual(['front', 'back', 'left', 'right', 'interior']);
   const extrasOnly = run(newDriver, ...times(5, { type: 'addPhoto', target: 'extra', uri: 'file:///boot.jpg' }), { type: 'finishStep', step: 'vehicle' });
-  expect(photoCount(extrasOnly.photos)).toBe(5);
+  expect(photoCount(openVehicle(extrasOnly).photos)).toBe(5);
   expect(extrasOnly.steps.vehicle).toBe(false);
   expect(finished.steps.vehicle).toBe(true);
 });
 
 test('retaking a photo replaces it instead of adding another', () => {
   const extra = run(finished, { type: 'addPhoto', target: 'extra', uri: null });
-  const id = extra.photos.extras[0].id;
+  const id = openVehicle(extra).photos.extras[0].id;
   const again = run(extra, { type: 'addPhoto', target: id, uri: 'file:///new.jpg' }, { type: 'addPhoto', target: 'front', uri: 'file:///front.jpg' });
-  expect(photoCount(again.photos)).toBe(6);
-  expect(again.photos.extras[0]).toEqual({ id, label: 'Boot', uri: 'file:///new.jpg' });
-  expect(again.photos.views.front).toEqual({ uri: 'file:///front.jpg' });
+  expect(photoCount(openVehicle(again).photos)).toBe(6);
+  expect(openVehicle(again).photos.extras[0]).toEqual({ id, label: 'Boot', uri: 'file:///new.jpg' });
+  expect(openVehicle(again).photos.views.front).toEqual({ uri: 'file:///front.jpg' });
 });
 
 test('the identity step needs both sides of the licence, a full NIN and a selfie', () => {
@@ -133,4 +140,73 @@ test('Nigerian phone numbers, NINs and plates', () => {
   expect(formatPlate('abc 123de')).toBe('ABC-123DE');
   expect(isPlate('ABC-123DE')).toBe(true);
   expect(isPlate('AB-1234DE')).toBe(false);
+});
+
+test('a verified driver needs a plan before passengers can find them', () => {
+  const verified = run(finished, { type: 'sendForChecking' }, ...times(5, { type: 'reviewTick' }), { type: 'replaceRejected' });
+  expect(isListable(verified)).toBe(false);
+  expect(run(verified, { type: 'setAvailable', available: true }).available).toBe(false);
+
+  const subscribed = run(verified, { type: 'startSubscription', plan: 'driver-monthly' }, { type: 'setAvailable', available: true });
+  expect(subscribed.available).toBe(true);
+
+  // Cancelling keeps the driver listed until the time runs out.
+  const cancelled = run(subscribed, { type: 'setCancelAtPeriodEnd', cancel: true });
+  expect(hasLivePlan(cancelled)).toBe(true);
+  expect(hasLivePlan({ subscription: { ...cancelled.subscription!, status: 'expired' } })).toBe(false);
+});
+
+test('the location is only used while passengers can find the driver nearby', () => {
+  expect(sharesLocation(existingDriver)).toBe(true);
+  expect(sharesLocation(run(existingDriver, { type: 'setAvailable', available: false }))).toBe(false);
+  expect(sharesLocation(run(existingDriver, { type: 'setNearby', nearby: false }))).toBe(false);
+  expect(sharesLocation({ ...existingDriver, subscription: null })).toBe(false);
+  expect(sharesLocation(newDriver)).toBe(false);
+});
+
+const secondVehicle: Action[] = [
+  { type: 'addVehicle' },
+  { type: 'setVehicle', vehicle: { plate: 'KJA-456FG', year: '2018', model: 'Toyota Corolla', colour: 'Black' } },
+  { type: 'setRelationship', relationship: 'hired' },
+  ...(['front', 'back', 'left', 'right', 'interior'] as const).map((target): Action => ({ type: 'addPhoto', target, uri: null })),
+  ...(['vehicleLicence', 'insurance', 'roadworthiness', 'ownership'] as const).map((id): Action => ({ type: 'uploadDoc', id })),
+  ...times(5, { type: 'uploadTick' }),
+];
+
+test('a second vehicle has to be complete and approved before it can be used', () => {
+  const started = run(existingDriver, { type: 'addVehicle' }, { type: 'submitVehicle' });
+  expect(openVehicle(started).status).toBe('adding');
+
+  const added = run(existingDriver, ...secondVehicle);
+  const { id } = openVehicle(added);
+  expect(vehicleComplete(openVehicle(added))).toBe(true);
+  // The vehicle in use hasn't changed.
+  expect(added.vehicles[0]).toEqual(existingDriver.vehicles[0]);
+
+  const checking = run(added, { type: 'submitVehicle' }, { type: 'useVehicle', id });
+  expect(checking.currentVehicle).toBe('vehicle-1');
+
+  const approved = run(checking, { type: 'approveVehicle' });
+  expect(unreadCount(approved)).toBe(unreadCount(existingDriver) + 1);
+  expect(run(approved, { type: 'useVehicle', id }).currentVehicle).toBe(id);
+});
+
+test('the vehicle in use cannot be removed', () => {
+  expect(run(existingDriver, { type: 'removeVehicle', id: 'vehicle-1' }).vehicles).toHaveLength(1);
+  const two = run(existingDriver, { type: 'addVehicle' });
+  const removed = run(two, { type: 'removeVehicle', id: two.openVehicle });
+  expect(removed.vehicles).toHaveLength(1);
+  expect(removed.openVehicle).toBe('vehicle-1');
+});
+
+test('reports are kept apart for passengers and reviews', () => {
+  const reported = run(existingDriver, { type: 'sendReport', report: { about: 'review', review: 'marcus', reason: 'abuse' } });
+  expect(isReported(reported, 'review', 'marcus')).toBe(true);
+  expect(isReported(reported, 'passenger', 'marcus')).toBe(false);
+});
+
+test('notifications can be read one at a time or all at once', () => {
+  expect(unreadCount(existingDriver)).toBe(2);
+  expect(unreadCount(run(existingDriver, { type: 'readNotification', id: 'review' }))).toBe(1);
+  expect(unreadCount(run(existingDriver, { type: 'readAllNotifications' }))).toBe(0);
 });

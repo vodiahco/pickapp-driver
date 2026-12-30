@@ -20,7 +20,7 @@ export default function Permit() {
   return (
     <Screen
       title="Where you work"
-      progress={[index + 2, state.airports.length + 2]}
+      progress={[index + 2, state.airports.length + 3]}
       footer={
         <>
           <Button title="Save and continue" disabled={permit?.status !== 'added'} onPress={goOn} />

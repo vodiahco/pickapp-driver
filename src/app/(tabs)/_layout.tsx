@@ -10,7 +10,7 @@ import { colors } from '@/theme';
 
 const tabs: { name: string; title: string; icon: IconName }[] = [
   { name: 'home', title: 'Home', icon: 'home' },
-  { name: 'pickups', title: 'Pickups', icon: 'calendar' },
+  { name: 'calls', title: 'Calls', icon: 'phone' },
   { name: 'documents', title: 'Documents', icon: 'file' },
   { name: 'account', title: 'Account', icon: 'user' },
 ];

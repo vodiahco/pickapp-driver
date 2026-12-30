@@ -1,8 +1,9 @@
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
-import { Card, CodeTile, Lines, ListRow, SmallButton, Tile, Txt } from '@/components/ui';
-import type { Doc, Pickup } from '@/state/driver';
+import { Card, Chevron, CodeTile, Lines, ListRow, SmallButton, Tile, Txt } from '@/components/ui';
+import type { Call, Doc } from '@/models';
+import { callPlace } from '@/state/driver';
 import { colors } from '@/theme';
 
 type Tone = 'good' | 'bad' | 'muted';
@@ -64,16 +65,36 @@ export function UploadRow({ title, hint, doc, onUpload }: { title: string; hint:
   return <DocumentRow title={title} note={hint} action="Upload" onAction={onUpload} />;
 }
 
-export function PickupRow({ pickup, onPress }: { pickup: Pickup; onPress: () => void }) {
-  const status = pickup.confirmed ? 'Confirmed' : 'To confirm';
+/** Someone who called. It opens the report screens, or shows a "Report" link when `onReport` is given. */
+export function CallRow({ call, reported, onPress, onReport }: { call: Call; reported?: boolean; onPress?: () => void; onReport?: () => void }) {
+  const place = callPlace(call);
   return (
-    <Card onPress={onPress} label={`${pickup.time}, ${pickup.passenger}, ${pickup.trip}, ${status}`}>
-      <CodeTile text={pickup.time} />
-      <Lines title={pickup.passenger} note={pickup.trip} />
-      <Txt variant="small" color={pickup.confirmed ? colors.good : colors.bad}>
-        {status}
-      </Txt>
+    <Card onPress={onPress} label={onPress && `${call.passenger}, ${place}, ${call.day.toLowerCase()} at ${call.time}`}>
+      <CodeTile text={call.time} />
+      <View style={{ flex: 1, gap: 4 }}>
+        <Lines flat title={call.passenger} note={place} />
+        {onReport && <ReportLink title="Report" label={`Report ${call.passenger}`} reported={reported} onPress={onReport} />}
+      </View>
+      {onPress && <Chevron />}
     </Card>
+  );
+}
+
+/** Turns into plain text once the report is sent. */
+export function ReportLink({ title, label, reported, onPress }: { title: string; label: string; reported?: boolean; onPress: () => void }) {
+  if (reported) {
+    return (
+      <Txt variant="small" color={colors.muted}>
+        Reported
+      </Txt>
+    );
+  }
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={12} onPress={onPress} style={{ alignSelf: 'flex-start' }}>
+      <Txt variant="small" color={colors.brandDeep}>
+        {title}
+      </Txt>
+    </Pressable>
   );
 }
 

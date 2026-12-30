@@ -9,7 +9,7 @@ import { Button, Card, Chevron, Divider, Lines, Tile, Txt } from '@/components/u
 import { newDriver, sampleStats, SUPPORT_NUMBER } from '@/data/sample';
 import { stepRoutes, useStartAt } from '@/lib/navigation';
 import { openWhatsApp } from '@/lib/whatsapp';
-import { workSummary } from '@/state/driver';
+import { currentVehicle, planSummary, unreadCount, workSummary } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors, type } from '@/theme';
 
@@ -18,11 +18,18 @@ export default function Account() {
   const startAt = useStartAt();
   const { state, dispatch } = useDriver();
 
+  const { vehicle } = currentVehicle(state);
+  const unread = unreadCount(state);
+
   const rows: { icon: IconName; title: string; note: string; onPress: () => void }[] = [
-    { icon: 'car', title: 'Vehicle', note: `${state.vehicle.model}, ${state.vehicle.plate}`, onPress: () => router.push(stepRoutes.vehicle) },
+    { icon: 'car', title: state.vehicles.length > 1 ? 'Vehicles' : 'Vehicle', note: `${vehicle.model}, ${vehicle.plate}`, onPress: () => router.push('/vehicles') },
+    { icon: 'card', title: 'Subscription', note: planSummary(state), onPress: () => router.push('/subscription') },
     { icon: 'plane', title: 'Where you work', note: workSummary(state), onPress: () => router.push(stepRoutes.work) },
     { icon: 'user', title: 'See your public profile', note: 'What passengers see', onPress: () => router.push('/profile') },
     { icon: 'star', title: 'Reviews', note: `${sampleStats.reviews} reviews`, onPress: () => router.push('/reviews') },
+    { icon: 'bell', title: 'Notifications', note: unread ? `${unread} new` : 'Nothing new', onPress: () => router.push('/notifications') },
+    { icon: 'flag', title: 'Report a passenger', note: 'Abuse, non-payment or fake calls', onPress: () => router.push('/report') },
+    { icon: 'mobile', title: 'Your phones', note: 'Where you’re logged in', onPress: () => router.push('/phones') },
     { icon: 'message', title: 'Message our team', note: 'Opens WhatsApp', onPress: () => openWhatsApp(SUPPORT_NUMBER) },
   ];
 
@@ -42,7 +49,7 @@ export default function Account() {
             <VerifiedBadge />
           </View>
           <Txt variant="small" color={colors.muted}>
-            {sampleStats.rating} rating, {sampleStats.totalPickups} pickups
+            {sampleStats.rating} rating, {sampleStats.reviews} reviews
           </Txt>
         </View>
         <Icon name="pencil" size={20} color={colors.muted} />

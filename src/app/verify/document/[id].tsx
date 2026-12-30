@@ -4,7 +4,8 @@ import { Screen } from '@/components/screen';
 import { Button, Notice, Question } from '@/components/ui';
 import { Upload } from '@/components/upload';
 import { useFinishStep } from '@/lib/navigation';
-import { docOrder, type DocId } from '@/state/driver';
+import type { DocId } from '@/models';
+import { docOrder, openVehicle } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 
 const documents: Record<DocId, { question: string; title: string }> = {
@@ -22,7 +23,7 @@ export default function VehicleDocument() {
   const next = docOrder[index + 1];
   const { state, dispatch } = useDriver();
   const finish = useFinishStep('documents');
-  const doc = state.docs[id];
+  const doc = openVehicle(state).docs[id];
 
   return (
     <Screen

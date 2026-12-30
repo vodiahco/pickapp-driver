@@ -5,15 +5,22 @@ import { PhotoStrip } from '@/components/vehicle-photos';
 import { Fact } from '@/components/rows';
 import { Screen } from '@/components/screen';
 import { Card, Notice, Txt } from '@/components/ui';
+import { services } from '@/data/labels';
 import { sampleStats } from '@/data/sample';
-import { workSummary } from '@/state/driver';
+import type { Service } from '@/models';
+import { currentVehicle, workSummary } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
 
 /** Not in the Figma file yet: a simple version built from the same parts. */
 export default function Profile() {
   const { state } = useDriver();
-  const { vehicle } = state;
+  const { vehicle, photos } = currentVehicle(state);
+  const offers = (Object.keys(services) as Service[])
+    .filter((id) => state.services[id])
+    .map((id) => services[id].title)
+    .join(', ');
+
   return (
     <Screen title="Your public profile">
       <Card>
@@ -29,7 +36,7 @@ export default function Profile() {
             Verified driver
           </Txt>
           <Txt variant="small" color={colors.muted}>
-            {sampleStats.rating} rating, {sampleStats.totalPickups} pickups
+            {sampleStats.rating} rating, {sampleStats.reviews} reviews
           </Txt>
         </View>
       </Card>
@@ -39,8 +46,9 @@ export default function Profile() {
         <Fact label="Passenger seats" value={vehicle.seats} />
         <Fact label="Large bags" value={vehicle.bags} />
         <Fact label="Works at" value={workSummary(state)} />
+        {!!offers && <Fact label="Also offers" value={offers} />}
       </Card>
-      <PhotoStrip photos={state.photos} />
+      <PhotoStrip photos={photos} />
       <Notice icon="shield">Passengers never see your NIN, licence or vehicle documents.</Notice>
     </Screen>
   );

@@ -5,7 +5,7 @@ import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Button, Chevron, Gap, Lines, ListRow, Tile, Txt } from '@/components/ui';
 import { stepRoutes, useStartAt } from '@/lib/navigation';
-import { allStepsDone, nextStep, photoCount, stepDone, stepOrder, workSummary, type StepId } from '@/state/driver';
+import { allStepsDone, nextStep, openVehicle, photoCount, stepDone, stepOrder, workSummary, type StepId } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors, type } from '@/theme';
 
@@ -23,13 +23,14 @@ export default function Verify() {
   const { state, dispatch } = useDriver();
   const ready = allStepsDone(state);
   const next = nextStep(state);
+  const car = openVehicle(state);
   const started = stepOrder.some((id) => stepDone(state, id));
 
   const summary: Record<StepId, string> = {
     details: state.details.fullName,
     identity: 'Licence, NIN and selfie added',
-    vehicle: `${state.vehicle.model}, ${photoCount(state.photos)} photos`,
-    documents: `${Object.keys(state.docs).length} documents added`,
+    vehicle: `${car.vehicle.model}, ${photoCount(car.photos)} photos`,
+    documents: `${Object.keys(car.docs).length} documents added`,
     work: workSummary(state),
   };
 

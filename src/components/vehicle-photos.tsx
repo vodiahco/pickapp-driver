@@ -3,7 +3,8 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Txt } from '@/components/ui';
-import { photoViews, type Photo, type PhotoView, type VehiclePhotos } from '@/state/driver';
+import type { Photo, PhotoView, VehiclePhotos } from '@/models';
+import { photoViews } from '@/state/driver';
 import { colors, radius } from '@/theme';
 
 export const viewLabels: Record<PhotoView, string> = {

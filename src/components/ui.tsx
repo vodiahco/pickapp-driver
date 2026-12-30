@@ -158,15 +158,18 @@ export function Lines({
   noteColor = colors.muted,
   titleColor,
   big,
+  flat,
 }: {
   title: string;
   titleColor?: string;
   note: string;
   noteColor?: string;
   big?: boolean;
+  /** Takes its own height, for use above other lines. */
+  flat?: boolean;
 }) {
   return (
-    <View style={s.lines}>
+    <View style={flat ? { gap: 4 } : s.lines}>
       <Txt variant={big ? 'heading' : 'label'} color={titleColor} accessibilityRole="text">
         {title}
       </Txt>
@@ -181,10 +184,10 @@ export const Chevron = () => <Icon name="right" size={20} color={colors.muted} /
 
 export const Divider = () => <View style={{ height: 1, backgroundColor: colors.line }} />;
 
-export function Notice({ icon, children }: { icon: IconName; children: string }) {
+export function Notice({ icon, bad, children }: { icon: IconName; bad?: boolean; children: string }) {
   return (
-    <View style={s.notice}>
-      <Icon name={icon} />
+    <View style={[s.notice, bad && { backgroundColor: colors.badSoft }]}>
+      <Icon name={icon} color={bad ? colors.bad : colors.ink} />
       <Txt variant="small" style={{ flex: 1 }}>
         {children}
       </Txt>
@@ -197,14 +200,15 @@ export function Field({
   error,
   style,
   onBlur,
+  hideLabel,
   ...input
-}: TextInputProps & { label: string; error?: string; style?: StyleProp<ViewStyle> }) {
+}: TextInputProps & { label: string; hideLabel?: boolean; error?: string; style?: StyleProp<ViewStyle> }) {
   const [focused, setFocused] = useState(false);
   const [touched, setTouched] = useState(false);
   const shown = touched && !focused ? error : undefined;
   return (
     <View style={[{ gap: 8 }, style]}>
-      <Txt variant="small">{label}</Txt>
+      {!hideLabel && <Txt variant="small">{label}</Txt>}
       <TextInput
         accessibilityLabel={label}
         placeholderTextColor={colors.muted}
@@ -216,7 +220,7 @@ export function Field({
           setTouched(true);
           onBlur?.(event);
         }}
-        style={[s.input, focused && s.inputFocused, !!shown && { borderColor: colors.bad }]}
+        style={[s.input, input.multiline && s.area, focused && s.inputFocused, !!shown && { borderColor: colors.bad }]}
       />
       {shown && (
         <Txt variant="small" color={colors.bad} accessibilityLiveRegion="polite">
@@ -340,6 +344,7 @@ const s = StyleSheet.create({
     outlineWidth: 0,
   },
   inputFocused: { borderColor: colors.ink, backgroundColor: colors.white },
+  area: { minHeight: 150, lineHeight: 24, paddingVertical: 14, textAlignVertical: 'top' },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   option: {
     minHeight: 40,

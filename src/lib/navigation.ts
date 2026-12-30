@@ -1,6 +1,6 @@
 import { useRouter, type Href } from 'expo-router';
 
-import { nextStep, type StepId } from '@/state/driver';
+import { nextStep, openVehicle, type StepId } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 
 /** The first screen of each step. */
@@ -25,7 +25,14 @@ export function useStartAt() {
 export function useFinishStep(step: StepId) {
   const router = useRouter();
   const { state, dispatch } = useDriver();
+  const adding = state.stage === 'verified' && openVehicle(state).status === 'adding';
   return () => {
+    // A verified driver adding another vehicle goes through its photos and documents, then it is checked.
+    if (adding && step === 'vehicle') return router.push(stepRoutes.documents);
+    if (adding && step === 'documents') {
+      dispatch({ type: 'submitVehicle' });
+      return router.dismissTo('/vehicles');
+    }
     dispatch({ type: 'finishStep', step });
     const next = nextStep(state, step);
     if (state.stage === 'verified') router.dismissAll();

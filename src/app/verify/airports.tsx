@@ -23,7 +23,7 @@ export default function Airports() {
   return (
     <Screen
       title="Where you work"
-      progress={[1, selected.length + 2]}
+      progress={[1, selected.length + 3]}
       footer={
         <Button
           title="Save and continue"

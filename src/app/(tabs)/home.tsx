@@ -5,24 +5,30 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MapDrawing } from '@/components/art';
 import { Icon } from '@/components/icon';
-import { Button, Chevron, Divider, Tile, Toggle, Txt } from '@/components/ui';
+import { Button, Divider, Tile, Toggle, Txt } from '@/components/ui';
 import { sampleStats } from '@/data/sample';
-import { listedAirports, type Pickup } from '@/state/driver';
+import type { LocationStatus } from '@/lib/location';
+import { callPlace, hasLivePlan, listedAirports } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors, radius, shadow, type } from '@/theme';
 
 export default function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { state, dispatch } = useDriver();
+  const { state, dispatch, location } = useDriver();
   const { available } = state;
-  const setAvailable = (value: boolean) => dispatch({ type: 'setAvailable', available: value });
+  const planned = hasLivePlan(state);
+
+  const setAvailable = (value: boolean) => {
+    if (!planned) return router.push('/subscription');
+    dispatch({ type: 'setAvailable', available: value });
+    if (value && state.nearby) location.turnOn();
+  };
 
   if (!state.signedIn) return <Redirect href="/" />;
 
   const listed = listedAirports(state).map((airport) => airport.short);
-  const toConfirm = state.pickups.find((p) => !p.confirmed);
-  const next = state.pickups.find((p) => p.confirmed);
+  const latest = state.calls[0];
 
   const where =
     listed.length === 1
@@ -47,33 +53,26 @@ export default function Home() {
         <View style={s.panel}>
           {available ? (
             <>
-              {toConfirm && (
+              {latest && (
                 <>
-                  <Txt variant="heading">Confirm this pickup</Txt>
+                  <Txt variant="heading">Latest call</Txt>
                   <View style={s.row}>
                     <Tile round>
-                      <Txt variant="label">{toConfirm.passenger[0]}</Txt>
+                      <Txt variant="label">{latest.passenger[0]}</Txt>
                     </Tile>
-                    <PickupLines
-                      title={`${toConfirm.passenger}, ${toConfirm.shortDay} at ${toConfirm.time}`}
-                      note={`${toConfirm.trip.split(',')[0]}, going to ${toConfirm.goingTo}`}
+                    <TwoLines
+                      title={latest.passenger}
+                      note={`Called ${latest.day.toLowerCase()} at ${latest.time} ${latest.airport ? `from ${callPlace(latest)}` : `near you, ${latest.area}`}`}
                     />
-                    <Txt variant="label">{toConfirm.fare}</Txt>
                   </View>
-                  <Button title="Check and confirm" style={s.button} onPress={() => router.push(`/pickup/${toConfirm.id}`)} />
-                  <Divider />
-                </>
-              )}
-              {next && (
-                <>
-                  <NextPickup pickup={next} onPress={() => router.push(`/pickup/${next.id}`)} />
+                  <Button title="See all calls" variant="secondary" style={s.button} onPress={() => router.navigate('/calls')} />
                   <Divider />
                 </>
               )}
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {[
                   [sampleStats.calls, 'Calls this week'],
-                  [sampleStats.pickups, 'Pickups'],
+                  [sampleStats.reviews, 'Reviews'],
                   [sampleStats.rating, 'Rating'],
                 ].map(([value, label]) => (
                   <View key={label} style={{ flex: 1 }} accessible accessibilityLabel={`${label}, ${value}`}>
@@ -87,34 +86,28 @@ export default function Home() {
             </>
           ) : (
             <>
-              <Txt variant="title">Ready for a pickup?</Txt>
-              <Txt color={colors.muted}>Go available to appear {places}.</Txt>
-              <Button title="Go available" style={s.button} onPress={() => setAvailable(true)} />
-              {next && (
-                <>
-                  <Divider />
-                  <NextPickup pickup={next} onPress={() => router.push(`/pickup/${next.id}`)} />
-                  <Txt variant="small" color={colors.muted}>
-                    You still need to do pickups you’ve confirmed.
-                  </Txt>
-                </>
-              )}
+              <Txt variant="title">{planned ? 'Ready for calls?' : 'One more step'}</Txt>
+              <Txt color={colors.muted}>
+                {planned ? 'Go available' : 'Choose a plan'} to appear {places}.
+              </Txt>
+              <Button title={planned ? 'Go available' : 'See the plan'} style={s.button} onPress={() => setAvailable(true)} />
             </>
           )}
         </View>
       </ScrollView>
       <View style={[s.status, { top: insets.top + 8 }]}>
-        <PickupLines
-          title={available ? 'You’re available' : 'You’re hidden'}
+        <TwoLines
+          title={available ? 'You’re available' : planned ? 'You’re hidden' : 'You’re not listed'}
           note={available ? where : 'Passengers can’t see or call you'}
         />
-        <Toggle label="Available for pickups" value={available} onChange={setAvailable} />
+        <Toggle label="Available for calls" value={available} onChange={setAvailable} />
       </View>
+      <LocationPill top={insets.top + 86} {...location} />
     </View>
   );
 }
 
-const PickupLines = ({ title, note }: { title: string; note: string }) => (
+const TwoLines = ({ title, note }: { title: string; note: string }) => (
   <View style={{ flex: 1 }}>
     <Txt variant="label">{title}</Txt>
     <Txt variant="small" color={colors.muted}>
@@ -123,25 +116,32 @@ const PickupLines = ({ title, note }: { title: string; note: string }) => (
   </View>
 );
 
-function NextPickup({ pickup, onPress }: { pickup: Pickup; onPress: () => void }) {
-  const day = pickup.shortDay === 'Today' ? 'today' : pickup.shortDay;
-  const title = `${pickup.passenger}, ${day} at ${pickup.time}`;
-  const note = pickup.toAirport ? pickup.trip : `${pickup.trip} terminal`;
+const pillText: Record<Exclude<LocationStatus, 'off' | 'on'>, string> = {
+  ask: 'Turn on location to be found nearby',
+  blocked: 'Allow location to be found nearby',
+  finding: 'Finding where you are',
+  failed: 'We can’t find where you are. Try again',
+};
+
+/** Not in the Figma file yet: tells the driver whether people nearby can find them. */
+function LocationPill({ top, status, location, turnOn }: { top: number } & ReturnType<typeof useDriver>['location']) {
+  if (status === 'off') return null;
+  const time = location?.recordedAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  const text = status === 'on' ? `Location updated at ${time}` : pillText[status];
+  const waiting = status === 'on' || status === 'finding';
   return (
-    <>
-      <Txt variant="heading">Next pickup</Txt>
+    <View style={[s.pillRow, { top }]} pointerEvents="box-none">
       <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${title}, ${note}`}
-        onPress={onPress}
-        style={({ pressed }) => [s.row, pressed && { opacity: 0.6 }]}>
-        <Tile round color={colors.brandSoft}>
-          <Icon name={pickup.toAirport ? 'car' : 'plane'} size={22} color={colors.brandDeep} />
-        </Tile>
-        <PickupLines title={title} note={note} />
-        <Chevron />
+        accessibilityRole={waiting ? 'text' : 'button'}
+        disabled={waiting}
+        onPress={turnOn}
+        style={({ pressed }) => [s.pill, !waiting && { backgroundColor: colors.ink }, pressed && { opacity: 0.8 }]}>
+        <Icon name="pin" size={16} color={waiting ? colors.brandDeep : colors.white} />
+        <Txt variant="small" color={waiting ? colors.ink : colors.white} style={{ flexShrink: 1 }}>
+          {text}
+        </Txt>
       </Pressable>
-    </>
+    </View>
   );
 }
 
@@ -169,6 +169,18 @@ const s = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   button: { minHeight: 52 },
+  pillRow: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
+  pill: {
+    ...shadow,
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+  },
   status: {
     ...shadow,
     position: 'absolute',
