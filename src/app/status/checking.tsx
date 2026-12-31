@@ -1,39 +1,37 @@
 import { useEffect } from 'react';
 
 import { Icon } from '@/components/icon';
-import { DocumentRow } from '@/components/rows';
+import { CheckRow } from '@/components/rows';
 import { Screen } from '@/components/screen';
 import { Button, Gap, Tile, Txt } from '@/components/ui';
 import { SUPPORT_NUMBER } from '@/data/sample';
-import { useStartAt } from '@/lib/navigation';
+import { homeFor, useStartAt } from '@/lib/navigation';
 import { openWhatsApp } from '@/lib/whatsapp';
-import type { ReviewId } from '@/state/driver';
 import { useDriver } from '@/state/provider';
+import { logOut } from '@/state/store';
 import { colors } from '@/theme';
-
-const items: { id: ReviewId; title: string }[] = [
-  { id: 'licence', title: 'Driver’s licence' },
-  { id: 'selfie', title: 'Selfie' },
-  { id: 'vehicleLicence', title: 'Vehicle licence' },
-  { id: 'insurance', title: 'Insurance certificate' },
-  { id: 'roadworthiness', title: 'Roadworthiness' },
-];
 
 export default function Checking() {
   const { state } = useDriver();
   const startAt = useStartAt();
-  const rejected = state.stage === 'fix';
+  const { stage } = state;
 
   useEffect(() => {
-    if (rejected) startAt('/status/fix');
     // Only the result of the check should move the driver on.
+    if (stage === 'verified') startAt('/status/approved');
+    else if (stage !== 'checking' && state.signedIn) startAt(homeFor({ stage }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rejected]);
+  }, [stage]);
 
   return (
     <Screen
       top={24}
-      footer={<Button title="Message our team" variant="secondary" onPress={() => openWhatsApp(SUPPORT_NUMBER)} />}>
+      footer={
+        <>
+          <Button title="Message our team" variant="secondary" onPress={() => openWhatsApp(SUPPORT_NUMBER)} />
+          <Button title="Log out" variant="text" onPress={logOut} />
+        </>
+      }>
       <Tile width={64}>
         <Icon name="clock" />
       </Tile>
@@ -42,18 +40,9 @@ export default function Checking() {
         Most checks finish within one working day. We’ll message you on WhatsApp, so you can close the app.
       </Txt>
       <Gap />
-      {items.map(({ id, title }) => {
-        const approved = state.review[id] === 'approved';
-        return (
-          <DocumentRow
-            key={id}
-            title={title}
-            note={approved ? 'Approved' : 'Being checked'}
-            tone={approved ? 'good' : 'muted'}
-            end={approved ? 'check' : 'clock'}
-          />
-        );
-      })}
+      {state.checks.map((check) => (
+        <CheckRow key={check.id + check.airport} check={check} />
+      ))}
     </Screen>
   );
 }

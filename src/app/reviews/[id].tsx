@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Choices } from '@/components/choices';
 import { Screen } from '@/components/screen';
 import { Button, Txt } from '@/components/ui';
-import { sampleReviews } from '@/data/sample';
 import type { ReviewReason } from '@/models';
 import { useDriver } from '@/state/provider';
 
@@ -19,14 +18,13 @@ const reasons: Record<ReviewReason, string> = {
 export default function ReportReview() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { dispatch } = useDriver();
+  const { state, act } = useDriver();
   const [reason, setReason] = useState<ReviewReason | null>(null);
 
-  if (!sampleReviews.some((review) => review.id === id)) return <Redirect href="/" />;
+  if (!state.reviews.some((review) => review.id === id)) return <Redirect href="/" />;
 
-  const send = () => {
-    if (!reason) return;
-    dispatch({ type: 'sendReport', report: { about: 'review', review: id, reason } });
+  const send = async () => {
+    if (!reason || !(await act({ type: 'sendReport', report: { about: 'review', review: id, reason } }))) return;
     router.dismissAll();
     router.push('/report-sent');
   };

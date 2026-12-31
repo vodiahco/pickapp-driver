@@ -17,10 +17,10 @@ const notes: Record<DriverVehicle['status'], string> = {
 /** Not in the Figma file yet: built from the same parts as the other screens. */
 export default function Vehicles() {
   const router = useRouter();
-  const { state, dispatch } = useDriver();
+  const { state, act } = useDriver();
 
-  const add = () => {
-    dispatch({ type: 'addVehicle' });
+  const add = async () => {
+    await act({ type: 'addVehicle' });
     router.push('/verify/plate');
   };
 

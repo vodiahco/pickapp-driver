@@ -7,7 +7,7 @@ import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
 
 export default function Nearby() {
-  const { state, dispatch } = useDriver();
+  const { state, act } = useDriver();
   const router = useRouter();
   const total = state.airports.length + 3;
   const ok = canBeFound(state);
@@ -25,10 +25,10 @@ export default function Nearby() {
         <Toggle
           label="Show me to people nearby"
           value={state.nearby}
-          onChange={(nearby) => dispatch({ type: 'setNearby', nearby })}
+          onChange={(nearby) => act({ type: 'setNearby', nearby })}
         />
       </Card>
-      <Notice icon="pin">Passengers see roughly where you are, not the exact spot. They stop seeing you as soon as you hide.</Notice>
+      <Notice icon="pin">Passengers see roughly where you are, not the exact spot. They stop seeing you as soon as you hide. PickApp keeps a record of where you were while you were available.</Notice>
       {!ok && (
         <Txt variant="small" color={colors.bad} accessibilityLiveRegion="polite">
           Turn this on, or go back and add an airport permit, so passengers can find you.

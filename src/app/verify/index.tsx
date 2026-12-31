@@ -4,9 +4,10 @@ import { View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Button, Chevron, Gap, Lines, ListRow, Tile, Txt } from '@/components/ui';
-import { stepRoutes, useStartAt } from '@/lib/navigation';
-import { allStepsDone, nextStep, openVehicle, photoCount, stepDone, stepOrder, workSummary, type StepId } from '@/state/driver';
+import { stepRoute, useStartAt } from '@/lib/navigation';
+import { allStepsDone, docOrder, nextStep, openVehicle, photoCount, stepDone, stepOrder, workSummary, type StepId } from '@/state/driver';
 import { useDriver } from '@/state/provider';
+import { logOut } from '@/state/store';
 import { colors, type } from '@/theme';
 
 const steps: Record<StepId, { title: string; note: string }> = {
@@ -20,7 +21,7 @@ const steps: Record<StepId, { title: string; note: string }> = {
 export default function Verify() {
   const router = useRouter();
   const startAt = useStartAt();
-  const { state, dispatch } = useDriver();
+  const { state, act } = useDriver();
   const ready = allStepsDone(state);
   const next = nextStep(state);
   const car = openVehicle(state);
@@ -30,13 +31,12 @@ export default function Verify() {
     details: state.details.fullName,
     identity: 'Licence, NIN and selfie added',
     vehicle: `${car.vehicle.model}, ${photoCount(car.photos)} photos`,
-    documents: `${Object.keys(car.docs).length} documents added`,
+    documents: `${docOrder.length} documents added`,
     work: workSummary(state),
   };
 
-  const send = () => {
-    dispatch({ type: 'sendForChecking' });
-    startAt('/status/checking');
+  const send = async () => {
+    if (await act({ type: 'sendForChecking' })) startAt('/status/checking');
   };
 
   return (
@@ -46,7 +46,7 @@ export default function Verify() {
         next && !ready ? (
           <Button
             title={started ? `Continue: ${steps[next].title.toLowerCase()}` : 'Start with your details'}
-            onPress={() => router.push(stepRoutes[next])}
+            onPress={() => router.push(stepRoute(state, next))}
           />
         ) : (
           <Button title="Send for checking" onPress={send} />
@@ -71,7 +71,7 @@ export default function Verify() {
         const done = stepDone(state, id);
         const note = done ? summary[id] : steps[id].note;
         return (
-          <ListRow key={id} onPress={() => router.push(stepRoutes[id])} label={`${steps[id].title}, ${note}${done ? ', done' : ''}`}>
+          <ListRow key={id} onPress={() => router.push(stepRoute(state, id))} label={`${steps[id].title}, ${note}${done ? ', done' : ''}`}>
             <Tile round color={done ? colors.goodSoft : colors.fill}>
               {done ? <Icon name="check" color={colors.good} /> : <Txt style={type.code}>{index + 1}</Txt>}
             </Tile>
@@ -80,6 +80,7 @@ export default function Verify() {
           </ListRow>
         );
       })}
+      <Button title="Log out" variant="text" onPress={logOut} />
     </Screen>
   );
 }

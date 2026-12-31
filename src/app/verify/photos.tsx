@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { Button, Txt } from '@/components/ui';
+import { SharedCar } from '@/components/shared-car';
 import { PhotoCell, viewLabels } from '@/components/vehicle-photos';
 import { useFinishStep } from '@/lib/navigation';
 import type { Photo } from '@/models';
@@ -16,7 +17,7 @@ export default function VehiclePhotosScreen() {
   const router = useRouter();
   const { state } = useDriver();
   const finish = useFinishStep('vehicle');
-  const { photos } = openVehicle(state);
+  const { photos, canEdit } = openVehicle(state);
   const missing = missingViews(photos).length;
   const next = missingViews(photos)[0];
   const needed = photoViews.length;
@@ -26,14 +27,14 @@ export default function VehiclePhotosScreen() {
     ...photoViews.map((view) => ({ view, label: viewLabels[view], photo: photos.views[view] })),
     ...photos.extras.map((extra) => ({ view: extra.id, label: extra.label, photo: extra })),
   ];
-  if (photos.extras.length < MAX_EXTRAS) cells.push({ view: 'extra', label: 'More photos' });
+  if (canEdit && photos.extras.length < MAX_EXTRAS) cells.push({ view: 'extra', label: 'More photos' });
   const rows = Array.from({ length: Math.ceil(cells.length / 2) }, (_, i) => cells.slice(i * 2, i * 2 + 2));
 
   return (
     <Screen
       title="Vehicle photos"
       footer={
-        next ? (
+        next && canEdit ? (
           <Button
             title={`${missing === needed ? 'Start' : 'Continue'} with the ${viewLabels[next].toLowerCase()}`}
             onPress={() => take(next)}
@@ -42,8 +43,9 @@ export default function VehiclePhotosScreen() {
           <Button title={openVehicle(state).status === 'adding' ? 'Save and continue' : 'Done'} onPress={finish} />
         )
       }>
-      <Txt variant="title">{missing ? 'Add photos of your vehicle' : `${photoCount(photos)} photos added`}</Txt>
-      {missing > 0 && <Txt color={colors.muted}>We need all five views. Passengers see them on your driver profile.</Txt>}
+      <Txt variant="title">{missing ? canEdit ? 'Add photos of your vehicle' : 'Photos of the vehicle' : `${photoCount(photos)} photos added`}</Txt>
+      {!canEdit && <SharedCar />}
+      {canEdit && missing > 0 && <Txt color={colors.muted}>We need all five views. Passengers see them on your driver profile.</Txt>}
       {rows.map((row) => (
         <View key={row[0].view} style={{ flexDirection: 'row', gap: 12 }}>
           {row.map(({ view, label, photo }) => (
@@ -52,13 +54,13 @@ export default function VehiclePhotosScreen() {
               view={view}
               label={label}
               photo={photo}
-              onPress={() => take(view)}
+              onPress={canEdit ? () => take(view) : undefined}
             />
           ))}
           {row.length === 1 && <View style={{ flex: 1 }} />}
         </View>
       ))}
-      {missing > 0 && (
+      {canEdit && missing > 0 && (
         <Txt variant="small" color={colors.muted}>
           {missing === needed ? 'We’ll take you through them one at a time.' : `${needed - missing} of ${needed} needed photos added`}
         </Txt>

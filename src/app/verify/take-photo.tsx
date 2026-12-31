@@ -35,17 +35,17 @@ const guides: Record<PhotoView | 'extra', { heading: string; hint: string; examp
 export default function TakePhoto() {
   const router = useRouter();
   const { view = 'extra' } = useLocalSearchParams<{ view?: string }>();
-  const { state, dispatch } = useDriver();
+  const { state, act } = useDriver();
 
   const number = photoViews.indexOf(view as PhotoView) + 1;
   const { example, ...guide } = guides[number ? (view as PhotoView) : 'extra'];
 
-  const add = (uri: string | null) => {
+  const add = async (uri: string | null) => {
     const missing = missingViews(openVehicle(state).photos);
     // Go straight on to the next needed photo. A retake or an extra goes back to the grid.
     const others = missing.includes(view as PhotoView) ? missing.filter((other) => other !== view) : [];
     const next = others.find((other) => photoViews.indexOf(other) >= number) ?? others[0];
-    dispatch({ type: 'addPhoto', target: view, uri });
+    if (!(await act({ type: 'addPhoto', target: view, uri }))) return;
     if (next) router.push({ pathname: '/verify/take-photo', params: { view: next } });
     else router.dismissTo('/verify/photos');
   };

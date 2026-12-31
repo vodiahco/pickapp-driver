@@ -1,23 +1,29 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
-import { Button, CodeTile, Lines, Question } from '@/components/ui';
-import { airports } from '@/data/sample';
+import { Button, CodeTile, Field, Lines, Question } from '@/components/ui';
 import { useDriver } from '@/state/provider';
 import { colors, radius } from '@/theme';
 
+/** A short list doesn't need a search box. */
+const SEARCH_FROM = 8;
+
 export default function Airports() {
   const router = useRouter();
-  const { state, dispatch } = useDriver();
+  const { state, act } = useDriver();
+  const [search, setSearch] = useState('');
   const selected = state.airports;
+  const words = search.trim().toLowerCase();
+  const shown = state.airportList.filter(({ code, name, short, note }) => `${code} ${name} ${short} ${note}`.toLowerCase().includes(words));
 
   // Kept in the order of the list, because each one gets its own permit screen next.
   const toggle = (code: string) =>
-    dispatch({
+    act({
       type: 'setAirports',
-      airports: airports.map((a) => a.code).filter((c) => (c === code ? !selected.includes(c) : selected.includes(c))),
+      airports: state.airportList.map((a) => a.code).filter((c) => (c === code ? !selected.includes(c) : selected.includes(c))),
     });
 
   return (
@@ -33,7 +39,10 @@ export default function Airports() {
       <Question title="Which airport do you work at?">
         You need that airport’s FAAN permit to be listed there. Without it, passengers can still find you nearby.
       </Question>
-      {airports.map(({ code, name, note }) => {
+      {state.airportList.length > SEARCH_FROM && (
+        <Field label="Search airports" value={search} onChangeText={setSearch} autoCorrect={false} />
+      )}
+      {shown.map(({ code, name, note }) => {
         const checked = selected.includes(code);
         return (
           <Pressable

@@ -11,18 +11,17 @@ import type { DriverLocation } from '@/models';
 export type LocationStatus = 'off' | 'ask' | 'blocked' | 'finding' | 'on' | 'failed';
 
 const METRES = 100;
-const EVERY = 30_000;
+const EVERY = 60_000;
 const WHEN_STILL = 5 * 60_000;
 
 /** The preview on claude.ai runs inside another page, which can't use the location. */
 const embedded = Platform.OS === 'web' && typeof window !== 'undefined' && window.self !== window.top;
 
 /**
- * Follows the driver while `wanted` is true and the app is open: at most every 30 seconds after
- * moving 100 metres, and every 5 minutes when not moving. It stays on the phone until there is
- * a backend; `save` is where to send it.
+ * Follows the driver while `wanted` is true and the app is open: at most every minute after
+ * moving 100 metres, and every 5 minutes when not moving. Each reading goes to `send`.
  */
-export function useDriverLocation(wanted: boolean) {
+export function useDriverLocation(wanted: boolean, send: (location: DriverLocation) => void) {
   const [status, setStatus] = useState<LocationStatus>('finding');
   const [location, setLocation] = useState<DriverLocation | null>(null);
   const [open, setOpen] = useState(true);
@@ -41,7 +40,9 @@ export function useDriverLocation(wanted: boolean) {
 
     const save = ({ coords, timestamp }: Pick<Location.LocationObject, 'timestamp'> & { coords: Pick<Location.LocationObjectCoords, 'latitude' | 'longitude' | 'accuracy'> }) => {
       if (stopped) return;
-      setLocation({ latitude: coords.latitude, longitude: coords.longitude, accuracyMetres: coords.accuracy, recordedAt: new Date(timestamp) });
+      const next = { latitude: coords.latitude, longitude: coords.longitude, accuracyMetres: coords.accuracy, recordedAt: new Date(timestamp) };
+      setLocation(next);
+      send(next);
       setStatus('on');
     };
     const fail = () => {
@@ -69,7 +70,7 @@ export function useDriverLocation(wanted: boolean) {
       watching?.remove();
       clearInterval(timer);
     };
-  }, [wanted, open, attempt]);
+  }, [wanted, open, attempt, send]);
 
   /** Asks for permission, or opens the phone's settings when it can't be asked for again. */
   const turnOn = async () => {

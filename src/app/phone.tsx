@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 
-import { PhoneForm } from '@/components/phone-form';
+import { codeParams, PhoneForm } from '@/components/phone-form';
 
 export default function SignUpPhone() {
   const router = useRouter();
@@ -10,7 +10,7 @@ export default function SignUpPhone() {
       body="Passengers will call you on this number, so use the one you answer."
       button="Send code on WhatsApp"
       progress={[1, 2]}
-      onSubmit={() => router.push('/code')}
+      onSubmit={(sent) => router.push({ pathname: '/code', params: codeParams(sent) })}
     />
   );
 }

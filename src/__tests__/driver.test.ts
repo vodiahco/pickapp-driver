@@ -1,4 +1,4 @@
-import { existingDriver, newDriver, sampleSubscription } from '@/data/sample';
+import { cities, existingDriver, newDriver, sampleSubscription } from '@/data/sample';
 import type { UserSubscription } from '@/models';
 import {
   allStepsDone,
@@ -104,9 +104,9 @@ test('a driver with no permit has to be findable nearby', () => {
 });
 
 test('the review turns down one document, and replacing it verifies the driver', () => {
-  const checked = run(finished, { type: 'sendForChecking' }, ...times(5, { type: 'reviewTick' }));
+  const checked = run(finished, { type: 'sendForChecking' }, ...times(7, { type: 'reviewTick' }));
   expect(checked.stage).toBe('fix');
-  expect(checked.review.insurance).toBe('rejected');
+  expect(checked.checks.filter((check) => check.status === 'rejected').map((check) => check.id)).toEqual(['insurance']);
   expect(run(checked, { type: 'replaceRejected' }).stage).toBe('verified');
 });
 
@@ -144,7 +144,7 @@ test('Nigerian phone numbers, NINs and plates', () => {
 });
 
 test('a verified driver needs a live subscription before passengers can find them', () => {
-  const verified = run(finished, { type: 'sendForChecking' }, ...times(5, { type: 'reviewTick' }), { type: 'replaceRejected' });
+  const verified = run(finished, { type: 'sendForChecking' }, ...times(7, { type: 'reviewTick' }), { type: 'replaceRejected' });
   expect(isListable(verified)).toBe(false);
   expect(run(verified, { type: 'setAvailable', available: true }).available).toBe(false);
 
@@ -153,7 +153,7 @@ test('a verified driver needs a live subscription before passengers can find the
   expect(unreadCount(paid)).toBe(unreadCount(verified) + 1);
 
   // A driver stays listed while a failed payment is retried, and until a cancelled subscription ends.
-  const listed = (change: Partial<UserSubscription>) => hasLivePlan({ subscription: { ...sampleSubscription, ...change } });
+  const listed = (change: Partial<UserSubscription>) => hasLivePlan({ subscriptionRequired: true, subscription: { ...sampleSubscription, ...change } });
   expect(listed({ status: 'pastDue' })).toBe(true);
   expect(listed({ cancelAtPeriodEnd: true })).toBe(true);
   expect(listed({ status: 'expired' })).toBe(false);
@@ -198,7 +198,7 @@ test('car hire and private driving need a city', () => {
   const extra = run(finished, { type: 'setService', service: 'carHire', on: true });
   expect(extra.services).toEqual(['rides', 'carHire']);
   expect(nextStep(extra)).toBe('work');
-  expect(nextStep(run(extra, { type: 'setCity', city: 'Lagos' }))).toBeUndefined();
+  expect(nextStep(run(extra, { type: 'setCity', city: cities[0] }))).toBeUndefined();
   expect(run(extra, { type: 'setService', service: 'carHire', on: false }).services).toEqual(['rides']);
 });
 

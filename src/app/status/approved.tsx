@@ -4,7 +4,7 @@ import { VerifiedBadge } from '@/components/art';
 import { Screen } from '@/components/screen';
 import { Button, Txt } from '@/components/ui';
 import { useStartAt } from '@/lib/navigation';
-import { firstName, listedAirports } from '@/state/driver';
+import { firstName, hasLivePlan, listedAirports } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
 
@@ -20,7 +20,8 @@ export default function Approved() {
         <VerifiedBadge size={80} />
         <Txt variant="display">You’re verified, {firstName(state)}</Txt>
         <Txt color={colors.muted}>
-          Once your subscription is active, passengers {where} can see you with a blue verified badge next to your name.
+          {hasLivePlan(state) ? 'When you’re available' : 'Once your subscription is active'}, passengers {where} can see you with a blue verified
+          badge next to your name.
         </Txt>
       </View>
     </Screen>

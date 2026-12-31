@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { Icon, WhatsAppIcon, type IconName } from '@/components/icon';
+import { useDriver } from '@/state/provider';
 import { colors, radius, type } from '@/theme';
 
 export function Txt({
@@ -44,7 +45,7 @@ export const Question = ({ title, children }: { title: string; children?: ReactN
 
 type ButtonProps = {
   title: string;
-  onPress: () => void;
+  onPress: () => unknown;
   variant?: 'primary' | 'secondary' | 'text';
   whatsapp?: boolean;
   /** White text, for a text button on a dark screen. */
@@ -53,7 +54,9 @@ type ButtonProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-export function Button({ title, onPress, variant = 'primary', whatsapp, light, disabled, style }: ButtonProps) {
+export function Button({ title, onPress, variant = 'primary', whatsapp, light, disabled: off, style }: ButtonProps) {
+  // Nothing can be sent twice, or left behind, while something is on its way.
+  const disabled = useDriver().busy || off;
   return (
     <Pressable
       accessibilityRole="button"

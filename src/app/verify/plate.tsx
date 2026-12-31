@@ -8,13 +8,13 @@ import { useDriver } from '@/state/provider';
 
 export default function Plate() {
   const router = useRouter();
-  const { state, dispatch } = useDriver();
+  const { state, act } = useDriver();
   const [plate, setPlate] = useState(openVehicle(state).vehicle.plate);
 
   const taken = state.vehicles.some((v) => v.id !== state.openVehicle && v.vehicle.plate === plate);
 
-  const save = () => {
-    dispatch({ type: 'setVehicle', vehicle: { plate } });
+  const save = async () => {
+    await act({ type: 'setVehicle', vehicle: { plate } });
     router.push('/verify/car');
   };
 

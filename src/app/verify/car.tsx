@@ -4,14 +4,14 @@ import { Image, StyleSheet, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { Button, Field, Question, Txt } from '@/components/ui';
-import { digits, isYear, openVehicle } from '@/state/driver';
+import { digits, DRAFT, isYear, openVehicle } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors, radius } from '@/theme';
 
 export default function Car() {
   const router = useRouter();
-  const { state, dispatch } = useDriver();
-  const { vehicle, status } = openVehicle(state);
+  const { state, act } = useDriver();
+  const { id, vehicle, status } = openVehicle(state);
   const [model, setModel] = useState(vehicle.model);
   const [year, setYear] = useState(vehicle.year);
   const [colour, setColour] = useState(vehicle.colour);
@@ -20,17 +20,27 @@ export default function Car() {
   const yearOk = isYear(year);
   const colourOk = colour.trim().length > 1;
 
-  const save = () => {
-    dispatch({ type: 'setVehicle', vehicle: { model: model.trim(), year, colour: colour.trim() } });
-    router.push('/verify/room');
+  const save = async () => {
+    const changes = { model: model.trim(), year, colour: colour.trim() };
+    if (await act({ type: 'setVehicle', vehicle: changes })) router.push('/verify/room');
+  };
+  const startAgain = async () => {
+    if (await act({ type: 'restartVehicle' })) router.replace('/verify/plate');
   };
 
   return (
     <Screen
       title="Your vehicle"
       progress={status === 'adding' ? [2, 4] : undefined}
-      footer={<Button title="Save and continue" disabled={!modelOk || !yearOk || !colourOk} onPress={save} />}>
-      <Question title="What car do you drive?" />
+      footer={
+        <>
+          <Button title="Save and continue" disabled={!modelOk || !yearOk || !colourOk} onPress={save} />
+          {id !== DRAFT && status === 'adding' && <Button title="Wrong plate number? Start again" variant="text" onPress={startAgain} />}
+        </>
+      }>
+      <Question title="What car do you drive?">
+        {status === 'approved' ? 'If you change the model or the year, we check the car again before passengers can find you.' : undefined}
+      </Question>
       <View style={s.preview}>
         <Image
           source={require('@/assets/images/sample/car.webp')}
