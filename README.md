@@ -34,7 +34,8 @@ There is no backend yet, so nothing leaves the phone and closing the app resets 
 - **Checking:** one document is approved every two seconds, then the insurance photo is turned down, so every screen can be seen.
 - **Calls, reviews, ratings, notifications and expiry dates:** made up, in `src/data/sample.ts`.
 - **Reports:** kept in memory only. Nobody receives them yet.
-- **Subscription:** no payment is taken. The price and the length of the free trial aren't decided, so `plans` in `src/data/sample.ts` has them as `null`. A verified driver without a plan can't go available.
+- **Subscription:** it starts by itself 15 seconds after a driver is verified, in place of a real payment. A verified driver without one can't go available. Drivers will pay monthly with Paystack on a PickApp web page. The app shows only the status, with no price, pay button or link to pay, because Apple doesn't allow those for this kind of subscription ([its guidelines](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase), section 3.1.1).
+- **Cities** for car hire and private drivers: a short sample list.
 - **Notifications:** the list and the settings work, but nothing is sent to the phone, WhatsApp or email.
 - **Your phones:** the second phone is made up.
 - **Extra vehicles:** a second vehicle is approved after six seconds.

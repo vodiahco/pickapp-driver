@@ -11,6 +11,7 @@ import type {
   Relationship,
   Report,
   Service,
+  ExtraService,
   UserDevice,
   UserNotification,
   UserPreference,
@@ -53,11 +54,13 @@ export type DriverState = {
   permits: Record<string, Doc>;
   airports: string[];
   nearby: boolean;
-  services: Record<Service, boolean>;
+  services: Service[];
+  /** Where car hire and private driving are offered. */
+  city: string;
   steps: Record<StepId, boolean>;
   review: Record<ReviewId, ReviewStatus>;
   available: boolean;
-  /** null until the driver chooses a plan. */
+  /** null until the driver has paid. */
   subscription: UserSubscription | null;
   calls: Call[];
   reports: Report[];
@@ -92,15 +95,15 @@ export type Action =
   | { type: 'uploadTick' }
   | { type: 'setAirports'; airports: string[] }
   | { type: 'setNearby'; nearby: boolean }
-  | { type: 'setService'; service: Service; on: boolean }
+  | { type: 'setService'; service: ExtraService; on: boolean }
+  | { type: 'setCity'; city: string }
   /** Sent from the last screen of a step. It only counts if everything in the step is filled in. */
   | { type: 'finishStep'; step: StepId }
   | { type: 'sendForChecking' }
   | { type: 'reviewTick' }
   | { type: 'replaceRejected' }
   | { type: 'setAvailable'; available: boolean }
-  | { type: 'startSubscription'; plan: string }
-  | { type: 'setCancelAtPeriodEnd'; cancel: boolean }
+  | { type: 'setSubscription'; subscription: UserSubscription }
   | { type: 'sendReport'; report: Report }
   | { type: 'readNotification'; id: string }
   | { type: 'readAllNotifications' }
@@ -212,7 +215,12 @@ export function reducer(state: DriverState, action: Action): DriverState {
     case 'setNearby':
       return { ...state, nearby: action.nearby };
     case 'setService':
-      return { ...state, services: { ...state.services, [action.service]: action.on } };
+      return {
+        ...state,
+        services: [...state.services.filter((s) => s !== action.service), ...(action.on ? [action.service] : [])],
+      };
+    case 'setCity':
+      return { ...state, city: action.city };
     case 'finishStep':
       return { ...state, steps: { ...state.steps, [action.step]: stepComplete(state, action.step) } };
     case 'sendForChecking':
@@ -233,11 +241,17 @@ export function reducer(state: DriverState, action: Action): DriverState {
       };
     case 'setAvailable':
       return { ...state, available: action.available && isListable(state) };
-    case 'startSubscription':
-      if (hasLivePlan(state)) return state;
-      return { ...state, subscription: { plan: action.plan, status: 'trialing', currentPeriodEnd: null, cancelAtPeriodEnd: false } };
-    case 'setCancelAtPeriodEnd':
-      return state.subscription ? { ...state, subscription: { ...state.subscription, cancelAtPeriodEnd: action.cancel } } : state;
+    case 'setSubscription': {
+      const note: UserNotification = {
+        id: 'subscription-active',
+        type: 'subscriptionActive',
+        title: 'Your subscription is active',
+        body: 'Go available when you’re ready for calls.',
+        when: 'Just now',
+        read: false,
+      };
+      return { ...state, subscription: action.subscription, notifications: [note, ...state.notifications] };
+    }
     case 'sendReport':
       return { ...state, reports: [...state.reports, action.report] };
     case 'readNotification':
@@ -292,10 +306,10 @@ export const vehicleComplete = (v: DriverVehicle) => carComplete(v) && docsCompl
 export const hasLivePlan = ({ subscription }: Pick<DriverState, 'subscription'>) =>
   !!subscription && ['trialing', 'active', 'pastDue'].includes(subscription.status);
 
-/** The line about the plan on the account screen. */
+/** The line about the subscription on the account screen. */
 export function planSummary(state: Pick<DriverState, 'subscription'>) {
-  if (!hasLivePlan(state)) return 'No plan, so you’re not listed';
-  if (state.subscription?.cancelAtPeriodEnd) return 'Cancelled, still listed for now';
+  if (!hasLivePlan(state)) return 'Not active, so you’re not listed';
+  if (state.subscription?.cancelAtPeriodEnd) return 'Ending soon';
   if (state.subscription?.status === 'pastDue') return 'Payment didn’t go through';
   return state.subscription?.status === 'trialing' ? 'Free trial' : 'Active';
 }
@@ -338,6 +352,10 @@ export const isUploading = (state: DriverState) =>
 export const canBeFound = ({ airports: chosen, permits, nearby }: Pick<DriverState, 'airports' | 'permits' | 'nearby'>) =>
   nearby || chosen.some((code) => permits[code]?.status === 'added');
 
+/** Passengers look for the extras by city, so they need one. */
+export const servicesComplete = ({ services, city }: Pick<DriverState, 'services' | 'city'>) =>
+  services.every((service) => service === 'rides') || !!city;
+
 export function stepComplete(state: DriverState, step: StepId): boolean {
   switch (step) {
     case 'details':
@@ -349,7 +367,7 @@ export function stepComplete(state: DriverState, step: StepId): boolean {
     case 'documents':
       return docsComplete(openVehicle(state));
     case 'work':
-      return canBeFound(state);
+      return canBeFound(state) && servicesComplete(state);
   }
 }
 

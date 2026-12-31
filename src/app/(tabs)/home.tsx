@@ -86,11 +86,11 @@ export default function Home() {
             </>
           ) : (
             <>
-              <Txt variant="title">{planned ? 'Ready for calls?' : 'One more step'}</Txt>
+              <Txt variant="title">{planned ? 'Ready for calls?' : 'Not listed yet'}</Txt>
               <Txt color={colors.muted}>
-                {planned ? 'Go available' : 'Choose a plan'} to appear {places}.
+                {planned ? `Go available to appear ${places}.` : `You can appear ${places} once your subscription is active.`}
               </Txt>
-              <Button title={planned ? 'Go available' : 'See the plan'} style={s.button} onPress={() => setAvailable(true)} />
+              <Button title={planned ? 'Go available' : 'See your subscription'} style={s.button} onPress={() => setAvailable(true)} />
             </>
           )}
         </View>

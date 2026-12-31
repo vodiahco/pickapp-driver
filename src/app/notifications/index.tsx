@@ -14,6 +14,7 @@ const kinds: Record<NotificationType, { icon: IconName; href: Href }> = {
   newReview: { icon: 'star', href: '/reviews' },
   documentApproved: { icon: 'shield', href: '/vehicles' },
   documentExpiring: { icon: 'file', href: '/documents' },
+  subscriptionActive: { icon: 'card', href: '/subscription' },
   subscriptionEnding: { icon: 'card', href: '/subscription' },
   paymentFailed: { icon: 'card', href: '/subscription' },
   reportClosed: { icon: 'flag', href: '/calls' },

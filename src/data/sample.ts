@@ -1,4 +1,4 @@
-import type { Call, Review, SubscriptionPlan } from '@/models';
+import type { Call, Review, UserSubscription } from '@/models';
 import type { DriverState } from '@/state/driver';
 
 /**
@@ -32,17 +32,16 @@ export const sampleReviews: Review[] = [
   { id: '3', name: 'Chidi', when: '21 Nov', stars: 1, text: 'Useless man, I will find you.' },
 ];
 
-/** TODO: set the price and the length of the free trial once they are decided. */
-export const plans: SubscriptionPlan[] = [
-  {
-    code: 'driver-monthly',
-    name: 'Monthly plan',
-    interval: 'month',
-    priceNaira: null,
-    trialDays: null,
-    features: ['Listed at the airports you have a permit for', 'Shown to people nearby', 'Passengers call you directly on WhatsApp'],
-  },
-];
+/** What a driver has once the monthly payment goes through. */
+export const sampleSubscription: UserSubscription = {
+  plan: 'Monthly',
+  status: 'active',
+  currentPeriodEnd: '30 Jan 2027',
+  cancelAtPeriodEnd: false,
+};
+
+/** The towns come from the backend later. */
+export const cities = ['Lagos', 'Abuja', 'Port Harcourt', 'Ibadan', 'Kano', 'Enugu'];
 
 /** What a new driver sees: the details are filled in so the flow is quick to click through. */
 export const newDriver: DriverState = {
@@ -74,7 +73,8 @@ export const newDriver: DriverState = {
   permits: {},
   airports: ['LOS'],
   nearby: true,
-  services: { carHire: false, privateDriver: false },
+  services: ['rides'],
+  city: '',
   steps: { details: false, identity: false, vehicle: false, documents: false, work: false },
   review: { licence: 'checking', selfie: 'checking', vehicleLicence: 'checking', insurance: 'checking', roadworthiness: 'checking' },
   available: false,
@@ -115,7 +115,7 @@ export const existingDriver: DriverState = {
     },
   ],
   available: true,
-  subscription: { plan: 'driver-monthly', status: 'trialing', currentPeriodEnd: null, cancelAtPeriodEnd: false },
+  subscription: sampleSubscription,
   permits: { LOS: { status: 'added', file: 'faan-permit-los.pdf' } },
   steps: { details: true, identity: true, vehicle: true, documents: true, work: true },
   review: { licence: 'approved', selfie: 'approved', vehicleLicence: 'approved', insurance: 'approved', roadworthiness: 'approved' },

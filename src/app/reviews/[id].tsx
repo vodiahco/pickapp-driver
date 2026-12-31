@@ -12,7 +12,7 @@ const reasons: Record<ReviewReason, string> = {
   abuse: 'Abusive or threatening',
   untrue: 'Not true',
   privateDetails: 'Shares private details',
-  spam: 'Spam or a scam',
+  scam: 'Spam or a scam',
   other: 'Something else',
 };
 
