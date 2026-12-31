@@ -1,14 +1,19 @@
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Problem } from '@/components/screen';
 import { Button, Gap, Txt } from '@/components/ui';
+import { homeFor } from '@/lib/navigation';
+import { useDriver } from '@/state/provider';
 import { colors, fonts, radius } from '@/theme';
 
 export default function Welcome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { state } = useDriver();
+  if (state.signedIn) return <Redirect href={homeFor(state)} />;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: colors.white }} contentContainerStyle={{ flexGrow: 1 }} bounces={false}>
       <StatusBar style="dark" />
@@ -29,6 +34,7 @@ export default function Welcome() {
       <View style={[s.panel, { paddingBottom: Math.max(insets.bottom, 16) + 2 }]}>
         <Txt variant="display">Drive with PickApp</Txt>
         <Txt color={colors.muted}>Passengers call you on WhatsApp. You agree the fare and keep all of it.</Txt>
+        <Problem />
         <Gap />
         <Button title="Sign up" onPress={() => router.push('/signup')} style={s.button} />
         <Button title="Log in" variant="secondary" onPress={() => router.push('/login')} style={s.button} />

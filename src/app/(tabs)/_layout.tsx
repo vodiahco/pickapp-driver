@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icon';
 import { Tile, Txt } from '@/components/ui';
+import { homeFor } from '@/lib/navigation';
 import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
 
@@ -18,6 +19,8 @@ const tabs: { name: string; title: string; icon: IconName }[] = [
 export default function TabsLayout() {
   const { state } = useDriver();
   if (!state.signedIn) return <Redirect href="/" />;
+  // A document can expire while the driver is using the app.
+  if (state.stage !== 'verified') return <Redirect href={homeFor(state)} />;
 
   return (
     <Tabs

@@ -5,7 +5,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icon';
-import { Txt } from '@/components/ui';
+import { Notice, Txt } from '@/components/ui';
 import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
 
@@ -58,6 +58,7 @@ export function Screen({
         keyboardShouldPersistTaps="handled">
         {progress && <Progress step={progress[0]} total={progress[1]} />}
         {children}
+        <Problem />
       </ScrollView>
       {footer ? (
         <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>{footer}</View>
@@ -65,6 +66,19 @@ export function Screen({
         !tab && <View style={{ height: insets.bottom }} />
       )}
     </KeyboardAvoidingView>
+  );
+}
+
+/** Says why the last change didn't work. */
+export function Problem() {
+  const { problem } = useDriver();
+  if (!problem) return null;
+  return (
+    <View accessibilityLiveRegion="polite">
+      <Notice icon="alert" bad>
+        {problem}
+      </Notice>
+    </View>
   );
 }
 

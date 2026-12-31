@@ -1,26 +1,28 @@
-import * as ImagePicker from 'expo-image-picker';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { live } from '@/api/client';
 import { Avatar } from '@/components/art';
 import { Screen } from '@/components/screen';
 import { Button, Question, Txt } from '@/components/ui';
+import { choosePhotos, PickError } from '@/lib/pick';
 import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
 
 export default function ProfilePhoto() {
   const router = useRouter();
-  const { state, dispatch } = useDriver();
-  const [problem, setProblem] = useState(false);
+  const { state, act } = useDriver();
+  const [problem, setProblem] = useState('');
 
   const changePhoto = async () => {
-    setProblem(false);
+    setProblem('');
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.7 });
-      if (!result.canceled) dispatch({ type: 'setPhoto', uri: result.assets[0].uri });
-    } catch {
-      setProblem(true);
+      const [file] = await choosePhotos({ allowsEditing: true, aspect: [1, 1] });
+      if (file) await act({ type: 'setPhoto', uri: file.uri });
+    } catch (error) {
+      if (!(error instanceof PickError)) throw error;
+      setProblem(error.message);
     }
   };
 
@@ -31,16 +33,16 @@ export default function ProfilePhoto() {
       footer={
         <>
           <Button title="Save and continue" onPress={() => router.push('/verify/email')} />
-          <Button title="Change photo" variant="secondary" onPress={changePhoto} />
+          <Button title={live && !state.photoUri ? 'Choose a photo' : 'Change photo'} variant="secondary" onPress={changePhoto} />
         </>
       }>
       <Question title="Add a photo of yourself">Passengers use it to find you, so show your face clearly.</Question>
       <View style={{ alignItems: 'center', paddingTop: 24 }}>
         <Avatar size={220} uri={state.photoUri} />
       </View>
-      {problem && (
+      {!!problem && (
         <Txt variant="small" color={colors.bad} center accessibilityLiveRegion="polite">
-          Your photos didn’t open. Please try again.
+          {problem}
         </Txt>
       )}
     </Screen>

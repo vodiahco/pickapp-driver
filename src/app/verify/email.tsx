@@ -7,14 +7,13 @@ import { isEmail } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 
 export default function Email() {
-  const { state, dispatch } = useDriver();
+  const { state, act } = useDriver();
   const finish = useFinishStep('details');
   const [email, setEmail] = useState(state.details.email);
   const ok = !email.trim() || isEmail(email.trim());
 
-  const save = () => {
-    dispatch({ type: 'setDetails', details: { email: email.trim() } });
-    finish();
+  const save = async () => {
+    if (await act({ type: 'setDetails', details: { email: email.trim() } })) await finish();
   };
 
   return (

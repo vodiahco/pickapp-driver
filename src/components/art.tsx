@@ -1,15 +1,28 @@
 import { Image, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { live } from '@/api/client';
+import { Icon } from '@/components/icon';
+import { Tile } from '@/components/ui';
 import { colors } from '@/theme';
 
-/** The driver's own photo, or the sample portrait from the designs. */
-export function Avatar({ size, uri }: { size: number; uri?: string | null }) {
+/**
+ * The driver's own photo. Without one, the sample version shows the portrait from the designs.
+ * `example` always shows the sample portrait, on screens that explain which photo we need.
+ */
+export function Avatar({ size, uri, example }: { size: number; uri?: string | null; example?: boolean }) {
+  if (!uri && !example && live) {
+    return (
+      <Tile round width={size} color={colors.line}>
+        <Icon name="user" size={size / 2} color={colors.muted} />
+      </Tile>
+    );
+  }
   return (
     <Image
       source={uri ? { uri } : require('@/assets/images/sample/avatar.webp')}
       style={{ width: size, height: size, borderRadius: size / 2 }}
-      accessibilityLabel="Driver photo"
+      accessibilityLabel={uri || !example ? 'Driver photo' : 'Example photo'}
     />
   );
 }

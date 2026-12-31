@@ -1,4 +1,3 @@
-import * as ImagePicker from 'expo-image-picker';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
@@ -6,6 +5,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Button, Card, Field, Txt } from '@/components/ui';
+import { choosePhotos, PickError } from '@/lib/pick';
 import type { PassengerReason } from '@/models';
 import { useDriver } from '@/state/provider';
 import { colors, radius } from '@/theme';
@@ -16,31 +16,28 @@ const MAX_TEXT = 1000;
 export default function ReportDetails() {
   const router = useRouter();
   const { call: id, reason } = useLocalSearchParams<{ call: string; reason: PassengerReason }>();
-  const { state, dispatch } = useDriver();
+  const { state, act } = useDriver();
   const [text, setText] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
-  const [problem, setProblem] = useState(false);
+  const [problem, setProblem] = useState('');
   const call = state.calls.find((c) => c.id === id);
 
   if (!call || !reason) return <Redirect href="/" />;
 
   const addPhoto = async () => {
-    setProblem(false);
+    setProblem('');
     try {
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsMultipleSelection: true,
-        selectionLimit: MAX_PHOTOS - photos.length,
-        quality: 0.7,
-      });
-      if (!result.canceled) setPhotos([...photos, ...result.assets.map(({ uri }) => uri)].slice(0, MAX_PHOTOS));
-    } catch {
-      setProblem(true);
+      const files = await choosePhotos({ allowsMultipleSelection: true, selectionLimit: MAX_PHOTOS - photos.length });
+      setPhotos([...photos, ...files.map(({ uri }) => uri)].slice(0, MAX_PHOTOS));
+    } catch (error) {
+      if (!(error instanceof PickError)) throw error;
+      setProblem(error.message);
     }
   };
 
-  const send = () => {
-    dispatch({ type: 'sendReport', report: { about: 'passenger', call: id, reason, text: text.trim(), photos } });
+  const send = async () => {
+    const report = { about: 'passenger', call: id, reason, text: text.trim(), photos } as const;
+    if (!(await act({ type: 'sendReport', report }))) return;
     router.dismissAll();
     router.push('/report-sent');
   };
@@ -77,9 +74,9 @@ export default function ReportDetails() {
           <Txt variant="label">Add photo</Txt>
         </Card>
       )}
-      {problem && (
+      {!!problem && (
         <Txt variant="small" color={colors.bad} accessibilityLiveRegion="polite">
-          Your photos didn’t open. Please try again.
+          {problem}
         </Txt>
       )}
     </Screen>

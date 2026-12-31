@@ -2,8 +2,11 @@ import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Card, Chevron, CodeTile, Lines, ListRow, SmallButton, Tile, Txt } from '@/components/ui';
-import type { Call, Doc } from '@/models';
+import { checkNames } from '@/data/labels';
+import { daysUntil, longDate } from '@/lib/dates';
+import type { Call, Check, Doc } from '@/models';
 import { callPlace } from '@/state/driver';
+import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
 
 type Tone = 'good' | 'bad' | 'muted';
@@ -52,17 +55,41 @@ export function DocumentRow({
   );
 }
 
+const SOON_DAYS = 30;
+
+/** "Valid to 30 Sep 2027", or how long is left once it should be replaced. */
+function documentNote({ file, expiresOn }: Pick<Doc, 'file' | 'expiresOn'>, onUpload?: () => void) {
+  if (!expiresOn) return { note: file ? `${file} added` : 'Added', tone: 'good', end: 'check' } as const;
+  const days = daysUntil(expiresOn);
+  if (days > SOON_DAYS) return { note: `Valid to ${longDate(expiresOn)}`, tone: 'good', end: 'check' } as const;
+  const note = days <= 0 ? 'Expires today' : `Expires in ${days} ${days === 1 ? 'day' : 'days'}`;
+  return { note, tone: 'bad', action: 'Upload', onAction: onUpload } as const;
+}
+
 /** A document row that follows the upload: upload button, percentage, then a tick. */
-export function UploadRow({ title, hint, doc, onUpload }: { title: string; hint: string; doc?: Doc; onUpload: () => void }) {
-  if (doc?.status === 'uploading') return <DocumentRow title={title} note={`Adding ${doc.file}`} end={`${doc.progress}%`} />;
+export function UploadRow({ title, hint, doc, onUpload }: { title: string; hint: string; doc?: Doc; onUpload?: () => void }) {
+  if (doc?.status === 'uploading') return <DocumentRow title={title} note={`Adding ${doc.file}`} end={doc.progress === undefined ? 'clock' : `${doc.progress}%`} />;
   if (doc?.status === 'added') {
     return doc.checking ? (
       <DocumentRow title={title} note="Being checked" end="clock" />
     ) : (
-      <DocumentRow title={title} note={`${doc.file} added`} tone="good" end="check" />
+      <DocumentRow title={title} {...documentNote(doc, onUpload)} />
     );
   }
-  return <DocumentRow title={title} note={hint} action="Upload" onAction={onUpload} />;
+  if (doc?.problem) return <DocumentRow title={title} note={doc.problem} tone="bad" action="Upload" onAction={onUpload} />;
+  return <DocumentRow title={title} note={hint} action={onUpload && 'Upload'} onAction={onUpload} />;
+}
+
+/** One line of our team's check. Something turned down gets a button to put it right. */
+export function CheckRow({ check, action, onAction }: { check: Check; action?: string; onAction?: () => void }) {
+  const { airportList } = useDriver().state;
+  const airport = check.airport && (airportList.find(({ code }) => code === check.airport)?.short ?? check.airport);
+  const title = [checkNames[check.id], airport].filter(Boolean).join(', ');
+  if (check.status === 'rejected') {
+    return <DocumentRow title={title} note={check.reason ?? 'We couldn’t accept it'} tone="bad" rejected action={action} onAction={onAction} />;
+  }
+  const approved = check.status === 'approved';
+  return <DocumentRow title={title} note={approved ? 'Approved' : 'Being checked'} tone={approved ? 'good' : 'muted'} end={approved ? 'check' : 'clock'} />;
 }
 
 /** Someone who called. It opens the report screens, or shows a "Report" link when `onReport` is given. */

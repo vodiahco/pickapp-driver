@@ -6,36 +6,39 @@ import { Avatar, VerifiedBadge } from '@/components/art';
 import { Icon, type IconName } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Button, Card, Chevron, Divider, Lines, Tile, Txt } from '@/components/ui';
-import { newDriver, sampleStats, SUPPORT_NUMBER } from '@/data/sample';
+import { SUPPORT_NUMBER } from '@/data/sample';
 import { stepRoutes, useStartAt } from '@/lib/navigation';
 import { openWhatsApp } from '@/lib/whatsapp';
-import { currentVehicle, planSummary, unreadCount, workSummary } from '@/state/driver';
+import { currentVehicle, planSummary, ratingText, unreadCount, workSummary } from '@/state/driver';
 import { useDriver } from '@/state/provider';
+import { logOut } from '@/state/store';
 import { colors, type } from '@/theme';
 
 export default function Account() {
   const router = useRouter();
   const startAt = useStartAt();
-  const { state, dispatch } = useDriver();
+  const { state } = useDriver();
 
   const { vehicle } = currentVehicle(state);
   const unread = unreadCount(state);
 
   const rows: { icon: IconName; title: string; note: string; onPress: () => void }[] = [
     { icon: 'car', title: state.vehicles.length > 1 ? 'Vehicles' : 'Vehicle', note: `${vehicle.model}, ${vehicle.plate}`, onPress: () => router.push('/vehicles') },
-    { icon: 'card', title: 'Subscription', note: planSummary(state), onPress: () => router.push('/subscription') },
+    ...(state.subscriptionRequired
+      ? [{ icon: 'card' as const, title: 'Subscription', note: planSummary(state), onPress: () => router.push('/subscription') }]
+      : []),
     { icon: 'plane', title: 'Where you work', note: workSummary(state), onPress: () => router.push(stepRoutes.work) },
     { icon: 'user', title: 'See your public profile', note: 'What passengers see', onPress: () => router.push('/profile') },
-    { icon: 'star', title: 'Reviews', note: `${sampleStats.reviews} reviews`, onPress: () => router.push('/reviews') },
+    { icon: 'star', title: 'Reviews', note: state.stats.reviews === 1 ? '1 review' : `${state.stats.reviews} reviews`, onPress: () => router.push('/reviews') },
     { icon: 'bell', title: 'Notifications', note: unread ? `${unread} new` : 'Nothing new', onPress: () => router.push('/notifications') },
     { icon: 'flag', title: 'Report a passenger', note: 'Abuse, non-payment or fake calls', onPress: () => router.push('/report') },
     { icon: 'mobile', title: 'Your phones', note: 'Where you’re logged in', onPress: () => router.push('/phones') },
     { icon: 'message', title: 'Message our team', note: 'Opens WhatsApp', onPress: () => openWhatsApp(SUPPORT_NUMBER) },
   ];
 
-  const logOut = () => {
+  const leave = async () => {
+    await logOut();
     startAt('/');
-    dispatch({ type: 'load', state: newDriver });
   };
 
   return (
@@ -49,7 +52,7 @@ export default function Account() {
             <VerifiedBadge />
           </View>
           <Txt variant="small" color={colors.muted}>
-            {sampleStats.rating} rating, {sampleStats.reviews} reviews
+            {ratingText(state.stats)}
           </Txt>
         </View>
         <Icon name="pencil" size={20} color={colors.muted} />
@@ -72,7 +75,7 @@ export default function Account() {
           </Fragment>
         ))}
       </View>
-      <Button title="Log out" variant="text" onPress={logOut} />
+      <Button title="Log out" variant="text" onPress={leave} />
     </Screen>
   );
 }

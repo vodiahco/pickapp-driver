@@ -36,14 +36,16 @@ export function PhotoCell({
   label: string;
   view: string;
   photo?: Photo | null;
-  onPress: () => void;
+  /** Left out when the driver can't change the photos. */
+  onPress?: () => void;
 }) {
   const optional = view === 'extra';
-  const note = photo ? 'Retake' : optional ? 'Optional' : 'Needed';
+  const note = photo ? (onPress ? 'Retake' : '') : optional ? 'Optional' : 'Needed';
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={photo ? `${label}, added. Retake` : `Add ${label.toLowerCase()}, ${note.toLowerCase()}`}
+      accessibilityLabel={photo ? `${label}, added. ${note}` : `Add ${label.toLowerCase()}, ${note.toLowerCase()}`}
+      disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => [{ flex: 1, gap: 8 }, pressed && { opacity: 0.7 }]}>
       <View style={s.photo}>

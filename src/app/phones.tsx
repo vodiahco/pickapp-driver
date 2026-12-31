@@ -10,7 +10,7 @@ const thisPhone = Platform.select({ ios: 'iPhone', android: 'Android phone', def
 
 /** Not in the Figma file yet: built from the same parts as the other screens. */
 export default function Phones() {
-  const { state, dispatch } = useDriver();
+  const { state, act } = useDriver();
   const tile = (
     <Tile color={colors.white}>
       <Icon name="mobile" />
@@ -28,7 +28,7 @@ export default function Phones() {
         <Card key={installId}>
           {tile}
           <Lines title={name} note={lastSeen} />
-          <SmallButton title="Log out" label={`Log out ${name}`} onPress={() => dispatch({ type: 'removeDevice', installId })} />
+          <SmallButton title="Log out" label={`Log out ${name}`} onPress={() => act({ type: 'removeDevice', installId })} />
         </Card>
       ))}
     </Screen>

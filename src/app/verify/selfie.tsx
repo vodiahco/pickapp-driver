@@ -7,7 +7,7 @@ import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
 
 export default function Selfie() {
-  const { state, dispatch } = useDriver();
+  const { state, act } = useDriver();
   const finish = useFinishStep('identity');
 
   return (
@@ -17,13 +17,12 @@ export default function Selfie() {
       hint="We compare this with your licence photo. Passengers never see it."
       caption="Step 4 of 4. Hold still"
       selfie
-      onPhoto={(uri) => {
-        dispatch({ type: 'addSelfie', uri });
-        finish();
+      onPhoto={async (uri) => {
+        if (await act({ type: 'addSelfie', uri })) await finish();
       }}
       onKeep={state.selfie ? finish : undefined}>
       <View style={s.guide}>
-        <Avatar size={240} uri={state.selfie?.uri} />
+        <Avatar size={240} uri={state.selfie?.uri} example />
       </View>
     </CameraScreen>
   );

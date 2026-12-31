@@ -15,7 +15,7 @@ const channels: { id: Channel; title: string; note: string }[] = [
 /** Not in the Figma file yet: built from the same parts as the other screens. */
 export default function NotificationSettings() {
   const router = useRouter();
-  const { state, dispatch } = useDriver();
+  const { state, act } = useDriver();
   const { preferences, details } = state;
 
   const row = (title: string, note: string, value: boolean, onChange: (on: boolean) => void) => (
@@ -28,7 +28,7 @@ export default function NotificationSettings() {
   return (
     <Screen title="Notifications">
       <Txt variant="title">What should we send you?</Txt>
-      {row('New reviews', 'When a passenger reviews you', preferences.notifications.newReviews, (on) => dispatch({ type: 'setNewReviews', on }))}
+      {row('New reviews', 'When a passenger reviews you', preferences.notifications.newReviews, (on) => act({ type: 'setNewReviews', on }))}
       <Txt variant="small" color={colors.muted}>
         We always tell you about your documents, your subscription and your reports.
       </Txt>
@@ -41,7 +41,7 @@ export default function NotificationSettings() {
             <SmallButton title="Add" label="Add an email address" onPress={() => router.push('/verify/email')} />
           </Card>
         ) : (
-          row(title, note || details.email, preferences.channels[id], (on) => dispatch({ type: 'setChannel', channel: id, on }))
+          row(title, note || details.email, preferences.channels[id], (on) => act({ type: 'setChannel', channel: id, on }))
         ),
       )}
       <Txt variant="small" color={colors.muted}>

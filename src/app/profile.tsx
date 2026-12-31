@@ -6,9 +6,8 @@ import { Fact } from '@/components/rows';
 import { Screen } from '@/components/screen';
 import { Card, Notice, Txt } from '@/components/ui';
 import { services } from '@/data/labels';
-import { sampleStats } from '@/data/sample';
 import type { ExtraService } from '@/models';
-import { currentVehicle, workSummary } from '@/state/driver';
+import { currentVehicle, ratingText, workSummary } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors } from '@/theme';
 
@@ -36,7 +35,7 @@ export default function Profile() {
             Verified driver
           </Txt>
           <Txt variant="small" color={colors.muted}>
-            {sampleStats.rating} rating, {sampleStats.reviews} reviews
+            {ratingText(state.stats)}
           </Txt>
         </View>
       </Card>
@@ -46,7 +45,7 @@ export default function Profile() {
         <Fact label="Passenger seats" value={vehicle.seats} />
         <Fact label="Large bags" value={vehicle.bags} />
         <Fact label="Works at" value={workSummary(state)} />
-        {!!offers && <Fact label="Also offers" value={`${offers} in ${state.city}`} />}
+        {!!offers && <Fact label="Also offers" value={`${offers}${state.city ? ` in ${state.city.name}` : ''}`} />}
       </Card>
       <PhotoStrip photos={photos} />
       <Notice icon="shield">Passengers never see your NIN, licence or vehicle documents.</Notice>

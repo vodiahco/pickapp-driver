@@ -1,7 +1,7 @@
+import { CityPicker } from '@/components/city-picker';
 import { Screen } from '@/components/screen';
-import { Button, Card, Lines, Options, Question, Toggle } from '@/components/ui';
+import { Button, Card, Lines, Question, Toggle } from '@/components/ui';
 import { services } from '@/data/labels';
-import { cities } from '@/data/sample';
 import { useFinishStep } from '@/lib/navigation';
 import type { ExtraService } from '@/models';
 import { servicesComplete } from '@/state/driver';
@@ -9,7 +9,7 @@ import { useDriver } from '@/state/provider';
 
 /** Not in the Figma file yet: built from the same parts as the other screens. */
 export default function Services() {
-  const { state, dispatch } = useDriver();
+  const { state, act } = useDriver();
   const finish = useFinishStep('work');
   const ok = servicesComplete(state);
   const total = state.airports.length + 3;
@@ -23,17 +23,12 @@ export default function Services() {
           <Toggle
             label={services[id].title}
             value={state.services.includes(id)}
-            onChange={(on) => dispatch({ type: 'setService', service: id, on })}
+            onChange={(on) => act({ type: 'setService', service: id, on })}
           />
         </Card>
       ))}
       {state.services.length > 1 && (
-        <Options
-          label="Which city do you offer this in?"
-          options={cities}
-          value={state.city}
-          onChange={(city) => dispatch({ type: 'setCity', city })}
-        />
+        <CityPicker label="Which city do you offer this in?" value={state.city} onChange={(city) => act({ type: 'setCity', city })} />
       )}
     </Screen>
   );

@@ -5,9 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MapDrawing } from '@/components/art';
 import { Icon } from '@/components/icon';
+import { Problem } from '@/components/screen';
 import { Button, Divider, Tile, Toggle, Txt } from '@/components/ui';
-import { sampleStats } from '@/data/sample';
 import type { LocationStatus } from '@/lib/location';
+import type { Call } from '@/models';
 import { callPlace, hasLivePlan, listedAirports } from '@/state/driver';
 import { useDriver } from '@/state/provider';
 import { colors, radius, shadow, type } from '@/theme';
@@ -15,13 +16,13 @@ import { colors, radius, shadow, type } from '@/theme';
 export default function Home() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { state, dispatch, location } = useDriver();
-  const { available } = state;
+  const { state, act, location } = useDriver();
+  const { available, stats } = state;
   const planned = hasLivePlan(state);
 
   const setAvailable = (value: boolean) => {
     if (!planned) return router.push('/subscription');
-    dispatch({ type: 'setAvailable', available: value });
+    act({ type: 'setAvailable', available: value });
     if (value && state.nearby) location.turnOn();
   };
 
@@ -32,7 +33,7 @@ export default function Home() {
 
   const where =
     listed.length === 1
-      ? `${listed[0]} airport, international`
+      ? `${listed[0]} airport`
       : listed.length
         ? `${listed.join(', ')} airports`
         : state.nearby
@@ -51,6 +52,7 @@ export default function Home() {
           </View>
         </View>
         <View style={s.panel}>
+          <Problem />
           {available ? (
             <>
               {latest && (
@@ -62,7 +64,7 @@ export default function Home() {
                     </Tile>
                     <TwoLines
                       title={latest.passenger}
-                      note={`Called ${latest.day.toLowerCase()} at ${latest.time} ${latest.airport ? `from ${callPlace(latest)}` : `near you, ${latest.area}`}`}
+                      note={`Called ${latest.day.toLowerCase()} at ${latest.time} ${callText(latest)}`}
                     />
                   </View>
                   <Button title="See all calls" variant="secondary" style={s.button} onPress={() => router.navigate('/calls')} />
@@ -71,9 +73,9 @@ export default function Home() {
               )}
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {[
-                  [sampleStats.calls, 'Calls this week'],
-                  [sampleStats.reviews, 'Reviews'],
-                  [sampleStats.rating, 'Rating'],
+                  [stats.calls, 'Calls this week'],
+                  [stats.reviews, 'Reviews'],
+                  [stats.reviews ? stats.rating.toFixed(1) : 'New', 'Rating'],
                 ].map(([value, label]) => (
                   <View key={label} style={{ flex: 1 }} accessible accessibilityLabel={`${label}, ${value}`}>
                     <Txt style={type.title}>{value}</Txt>
@@ -105,6 +107,14 @@ export default function Home() {
       <LocationPill top={insets.top + 86} {...location} />
     </View>
   );
+}
+
+/** "from Lagos airport", "near you, Ikeja" or "about car hire". */
+function callText(call: Call) {
+  const place = callPlace(call);
+  if (call.service === 'rides' && call.airport) return `from ${place}`;
+  const text = place[0].toLowerCase() + place.slice(1);
+  return call.service === 'rides' ? text : `about ${text}`;
 }
 
 const TwoLines = ({ title, note }: { title: string; note: string }) => (

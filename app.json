@@ -50,6 +50,12 @@
           "motionUsagePermission": false,
           "locationFullAccuracyPermission": false
         }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
       ]
     ],
     "experiments": {
