@@ -67,6 +67,8 @@ export type DriverVehicle = {
   docs: Record<DocId, Doc>;
   /** False when another driver added this car first. Only they can change it. */
   canEdit: boolean;
+  /** Why our team turned it down. */
+  problem?: string;
 };
 
 /** One thing our team checks, and how that went. */

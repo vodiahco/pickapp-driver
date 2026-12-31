@@ -41,7 +41,6 @@ What to know about the connected app:
 - **Location:** sent while the driver is available and shown to people nearby, only with the app open. The backend keeps a history of it.
 - **Calls, reviews and notifications:** the newest 50 of each.
 - **Push notifications** aren't set up yet, so nothing shows on the lock screen. The backend uses WhatsApp or email instead.
-- **Reports:** the app only remembers which calls and reviews were reported until it is closed.
 
 ## Sample version
 

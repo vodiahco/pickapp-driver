@@ -1,5 +1,5 @@
 import { withCore, withExtras, type Core, type Extras, type ServerDocument, type ServerVehicle } from '@/api/map';
-import { allStepsDone, callPlace, currentVehicle, DRAFT, emptyDriver, hasLivePlan, nextStep, reducer } from '@/state/driver';
+import { allStepsDone, callPlace, currentVehicle, DRAFT, emptyDriver, hasLivePlan, isReported, nextStep, reducer } from '@/state/driver';
 
 const document = (type: ServerDocument['type'], change: Partial<ServerDocument> = {}): ServerDocument => ({
   type,
@@ -105,6 +105,7 @@ const extras: Extras = {
   ],
   reviews: [],
   notifications: [],
+  reports: [],
   preferences: { notifications: { newReviews: true }, channels: { push: true, whatsapp: true, email: true } },
   devices: [
     { installId: 'a', app: 'driver', platform: 'ios', deviceModel: null, lastSeenAt: '2026-12-30T10:00:00.000Z', thisPhone: true },
@@ -120,6 +121,25 @@ test('calls say where they came from, and only other phones are listed', () => {
   expect(state.calls.map(callPlace)).toEqual(['Lagos airport', 'Car hire, Ibadan']);
   expect(state.calls[1].passenger).toBe('A passenger');
   expect(state.otherDevices).toEqual([{ installId: 'b', name: 'Android phone', lastSeen: 'Last used on 30 Dec 2020' }]);
+});
+
+test('reports sent before the app was closed are remembered, without doubling new ones', () => {
+  const sent = reducer(emptyDriver, { type: 'sendReport', report: { about: 'review', review: '9', reason: 'abuse' } });
+  const reports = [
+    { callId: '1', reviewId: null, reason: 'unsafe' },
+    { callId: null, reviewId: '9', reason: 'abuse' },
+    { reason: 'other' },
+  ];
+  const state = withExtras(sent, { ...extras, reports });
+  expect(isReported(state, 'passenger', '1')).toBe(true);
+  expect(isReported(state, 'passenger', '2')).toBe(false);
+  expect(state.reports).toHaveLength(2);
+});
+
+test('a rejected vehicle says why', () => {
+  const state = withCore(emptyDriver, change({ stage: 'fix' }, { vehicles: [{ ...vehicle, status: 'rejected', rejectionReason: 'Plate is not readable' }] }));
+  expect(state.checks.find((c) => c.id === 'vehicle')?.reason).toBe('Plate is not readable');
+  expect(currentVehicle(state).problem).toBe('Plate is not readable');
 });
 
 test('a subscription only matters when the backend asks for one', () => {

@@ -47,18 +47,19 @@ export async function loadCore(): Promise<(state: DriverState) => DriverState> {
 }
 
 export async function loadEverything(): Promise<(state: DriverState) => DriverState> {
-  const [addCore, airports, stats, calls, reviews, notifications, preferences, devices, subscription] = await Promise.all([
+  const [addCore, airports, stats, calls, reviews, notifications, reports, preferences, devices, subscription] = await Promise.all([
     loadCore(),
     getAirports(),
     api<Extras['stats']>('GET', '/driver/stats'),
     list<Extras['calls'][number]>('/driver/calls?limit=50'),
     list<Extras['reviews'][number]>('/driver/reviews?limit=50'),
     list<Extras['notifications'][number]>('/me/notifications?limit=50'),
+    list<Extras['reports'][number]>('/me/reports'),
     api<Extras['preferences']>('GET', '/me/preferences'),
     list<Extras['devices'][number]>('/me/devices'),
     api<Extras['subscription']>('GET', '/driver/subscription'),
   ]);
-  const extras = { airports, stats, calls, reviews, notifications, preferences, devices, subscription };
+  const extras = { airports, stats, calls, reviews, notifications, reports, preferences, devices, subscription };
   return (state) => withExtras(addCore(state), extras);
 }
 

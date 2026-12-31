@@ -7,13 +7,16 @@ import type {
   DocId,
   DriverVehicle,
   NotificationType,
+  PassengerReason,
   PhotoView,
   Relationship,
+  Report,
+  ReviewReason,
   Service,
   UserPreference,
   UserSubscription,
 } from '@/models';
-import { docOrder, DRAFT, emptyVehicle, photoViews, vehicleComplete, type DriverState } from '@/state/driver';
+import { docOrder, DRAFT, emptyVehicle, isReported, photoViews, vehicleComplete, type DriverState } from '@/state/driver';
 
 /** What the backend sends, as described in its docs/api.md. Only the parts the app uses. */
 export type ServerDriver = {
@@ -50,6 +53,8 @@ export type ServerVehicle = {
   status: 'checking' | 'approved' | 'rejected';
   current: boolean;
   canEdit: boolean;
+  /** Older backends leave this out. */
+  rejectionReason?: string | null;
   photos: { id: string; label: string; url: string | null }[];
 };
 export type Core = { driver: ServerDriver; documents: ServerDocument[]; vehicles: ServerVehicle[] };
@@ -59,6 +64,8 @@ export type Extras = {
   calls: { callId: string; passengerName: string | null; service: Service; airport: string | null; area: string | null; calledAt: string }[];
   reviews: { id: string; passengerName: string | null; stars: number; tags: string[]; note: string | null; createdAt: string }[];
   notifications: { id: string; type: NotificationType; title: string; body: string; read: boolean; createdAt: string }[];
+  /** Each is about a call or a review. Older backends don't say which. */
+  reports: { callId?: string | null; reviewId?: string | null; reason: string }[];
   preferences: UserPreference;
   devices: { installId: string; app: string; platform: string; deviceModel: string | null; lastSeenAt: string; thisPhone: boolean }[];
   subscription: {
@@ -105,6 +112,7 @@ function toVehicle(server: ServerVehicle, documents: ServerDocument[], stage: Dr
       docOrder.map((type) => [type, toDoc(documents.find((d) => d.vehicleId === id && d.type === type))]),
     ) as DriverVehicle['docs'],
     canEdit,
+    problem: server.rejectionReason ?? undefined,
   };
   // The backend says "checking" from the moment a vehicle is added, even while photos are missing.
   const unfinished = vehicle.status === 'checking' && canEdit && (stage === 'signup' || !vehicleComplete(vehicle));
@@ -128,7 +136,7 @@ function toChecks({ driver, documents, vehicles }: Core): Check[] {
       : { id: 'selfie', status: selfieStatus },
     vehicle?.status === 'approved' || vehicle?.status === 'checking'
       ? { id: 'vehicle', status: vehicle.status }
-      : { id: 'vehicle', status: 'rejected', reason: vehicle ? 'We couldn’t approve this vehicle' : 'You still need to add this' },
+      : { id: 'vehicle', status: 'rejected', reason: vehicle ? (vehicle.rejectionReason ?? 'We couldn’t approve this vehicle') : 'You still need to add this' },
     ...(vehicle ? docOrder.map((type) => check(type, documents.find((d) => d.vehicleId === vehicle.id && d.type === type))) : []),
     ...documents
       .filter((d) => d.type === 'faanPermit' && d.airport && driver.airports.includes(d.airport))
@@ -147,6 +155,20 @@ function toSubscription({ status, plan, currentPeriodEnd, listedUntil, renews }:
     currentPeriodEnd: end && longDate(end),
     cancelAtPeriodEnd: ending || (status === 'active' && !renews),
   };
+}
+
+/** The ones sent from this phone, and any others the backend knows about. */
+function withReports(known: Report[], reports: Extras['reports']): Report[] {
+  const others = reports.flatMap(({ callId, reviewId, reason }): Report[] => {
+    if (callId && !isReported({ reports: known }, 'passenger', callId)) {
+      return [{ about: 'passenger', call: callId, reason: reason as PassengerReason, text: '', photos: [] }];
+    }
+    if (reviewId && !isReported({ reports: known }, 'review', reviewId)) {
+      return [{ about: 'review', review: reviewId, reason: reason as ReviewReason }];
+    }
+    return [];
+  });
+  return [...known, ...others];
 }
 
 const platforms: Record<string, string> = { ios: 'iPhone', android: 'Android phone', web: 'Web browser' };
@@ -228,6 +250,7 @@ export function withExtras(state: DriverState, extras: Extras): DriverState {
       read,
       when: dayName(createdAt),
     })),
+    reports: withReports(state.reports, extras.reports),
     preferences: { notifications: preferences.notifications, channels: preferences.channels },
     otherDevices: extras.devices
       .filter(({ thisPhone, app }) => !thisPhone && app === 'driver')

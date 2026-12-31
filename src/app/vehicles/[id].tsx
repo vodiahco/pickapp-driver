@@ -57,7 +57,7 @@ export default function VehicleScreen() {
       {status === 'adding' && <Notice icon="alert">Add the rest of the details, photos and documents, then we’ll check it.</Notice>}
       {status === 'rejected' && (
         <Notice icon="alert" bad>
-          We couldn’t approve this vehicle. Message our team if you want to know why.
+          {link.problem ? `We couldn’t approve this vehicle: ${link.problem}` : 'We couldn’t approve this vehicle. Message our team if you want to know why.'}
         </Notice>
       )}
       {!canEdit && <Notice icon="car">Another driver added this car first, so only they can change its details, photos and documents.</Notice>}
